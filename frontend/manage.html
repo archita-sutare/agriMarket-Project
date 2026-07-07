@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgriFresh - Manage</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2e7d32; --primary-light: #4caf50; --primary-dark: #1b5e20;
+            --primary-pale: #e8f5e9; --accent: #fdd835; --accent-dark: #f9a825;
+            --bg: #f0f4f0; --surface: #ffffff; --surface2: #f7faf7;
+            --text: #1a2e1a; --text2: #4a6741; --text3: #8aab87;
+            --border: #d4e8d4; --danger: #e53e3e; --warning: #f6ad55; --info: #3182ce;
+            --radius: 14px; --radius-sm: 10px;
+            --shadow: 0 2px 12px rgba(46,125,50,0.08);
+            --shadow-md: 0 8px 32px rgba(46,125,50,0.12);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+        /* Layout */
+        .layout { display: flex; min-height: 100vh; }
+
+        /* Sidebar */
+        .sidebar {
+            width: 220px; background: var(--primary-dark);
+            display: flex; flex-direction: column;
+            position: fixed; top: 0; left: 0; bottom: 0; z-index: 100;
+        }
+        .sidebar-logo {
+            padding: 20px 18px; display: flex; align-items: center; gap: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .logo-icon { width: 36px; height: 36px; background: var(--primary-light); border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; color: white; }
+        .logo-text { font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 1rem; color: white; }
+        .logo-text span { color: var(--accent); }
+        .sidebar-nav { flex: 1; padding: 14px 10px; overflow-y: auto; }
+        .nav-label { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255,255,255,0.4); padding: 10px 10px 5px; }
+        .nav-item {
+            display: flex; align-items: center; gap: 10px;
+            padding: 10px 12px; border-radius: 9px;
+            color: rgba(255,255,255,0.7); font-size: 0.88rem; font-weight: 500;
+            cursor: pointer; transition: all 0.2s; margin-bottom: 2px;
+        }
+        .nav-item i { font-size: 1.05rem; width: 18px; }
+        .nav-item:hover { background: rgba(255,255,255,0.1); color: white; }
+        .nav-item.active { background: var(--primary-light); color: white; }
+        .nav-item .count { margin-left: auto; background: var(--accent); color: var(--primary-dark); font-size: 0.68rem; font-weight: 700; padding: 2px 6px; border-radius: 20px; }
+        .sidebar-footer { padding: 14px 10px; border-top: 1px solid rgba(255,255,255,0.1); }
+        .user-card { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 9px; background: rgba(255,255,255,0.08); }
+        .user-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--primary-light); display: flex; align-items: center; justify-content: center; color: white; font-size: 0.9rem; }
+        .user-name { font-size: 0.82rem; font-weight: 600; color: white; }
+        .user-role { font-size: 0.7rem; color: rgba(255,255,255,0.5); }
+
+        /* Main */
+        .main { margin-left: 220px; flex: 1; display: flex; flex-direction: column; }
+
+        /* Topbar */
+        .topbar {
+            background: var(--surface); padding: 14px 26px;
+            display: flex; align-items: center; justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            position: sticky; top: 0; z-index: 50; box-shadow: var(--shadow);
+        }
+        .topbar-left h1 { font-family: 'Outfit', sans-serif; font-size: 1.2rem; font-weight: 700; }
+        .topbar-left p { font-size: 0.78rem; color: var(--text3); margin-top: 1px; }
+        .topbar-right { display: flex; align-items: center; gap: 10px; }
+        .btn { padding: 8px 16px; border-radius: var(--radius-sm); font-size: 0.83rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; border: none; transition: all 0.2s; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-secondary { background: white; color: var(--text2); border: 1.5px solid var(--border); }
+        .btn-secondary:hover { background: var(--primary-pale); border-color: var(--primary); color: var(--primary); }
+        .btn-danger { background: #fff5f5; color: var(--danger); border: 1.5px solid #fed7d7; }
+        .btn-danger:hover { background: var(--danger); color: white; }
+        .btn-sm { padding: 5px 12px; font-size: 0.78rem; }
+        .btn-icon { width: 34px; height: 34px; border-radius: 50%; background: white; border: 1.5px solid var(--border); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 1rem; color: var(--text2); transition: all 0.2s; }
+        .btn-icon:hover { background: var(--primary-pale); color: var(--primary); }
+
+        /* Content */
+        .content { padding: 22px 26px; flex: 1; }
+
+        /* Sections */
+        .section { display: none; }
+        .section.active { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Section Header */
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+        .section-title { font-family: 'Outfit', sans-serif; font-size: 1.1rem; font-weight: 700; }
+        .section-sub { font-size: 0.78rem; color: var(--text3); margin-top: 2px; }
+
+        /* Search & Filter Bar */
+        .toolbar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+        .search-box { display: flex; align-items: center; gap: 8px; background: white; border: 1.5px solid var(--border); border-radius: var(--radius-sm); padding: 8px 14px; flex: 1; min-width: 200px; }
+        .search-box i { color: var(--text3); }
+        .search-box input { border: none; outline: none; font-size: 0.85rem; width: 100%; background: transparent; }
+        .filter-select { padding: 8px 12px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-size: 0.83rem; background: white; color: var(--text); cursor: pointer; outline: none; }
+
+        /* Table */
+        .table-wrap { background: white; border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; box-shadow: var(--shadow); }
+        table { width: 100%; border-collapse: collapse; }
+        thead th { background: var(--surface2); padding: 11px 14px; text-align: left; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text3); border-bottom: 1px solid var(--border); }
+        tbody td { padding: 12px 14px; font-size: 0.85rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr:hover td { background: var(--surface2); }
+
+        /* Badges */
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 700; }
+        .badge-green { background: #e8f5e9; color: #2e7d32; }
+        .badge-yellow { background: #fffde7; color: #b45309; }
+        .badge-blue { background: #eff6ff; color: #1d4ed8; }
+        .badge-red { background: #fff5f5; color: #e53e3e; }
+        .badge-gray { background: #f5f5f5; color: #616161; }
+        .badge-purple { background: #f3e8ff; color: #7c3aed; }
+
+        /* Cards Grid */
+        .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+        .card { background: white; border-radius: var(--radius); border: 1.5px solid var(--border); padding: 18px; box-shadow: var(--shadow); transition: all 0.2s; }
+        .card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+        .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+        .card-title { font-weight: 700; font-size: 0.95rem; }
+        .card-sub { font-size: 0.78rem; color: var(--text3); margin-top: 2px; }
+        .card-actions { display: flex; gap: 6px; }
+
+        /* Product Image */
+        .product-img { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; background: var(--primary-pale); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0; overflow: hidden; }
+        .product-img img { width: 100%; height: 100%; object-fit: cover; }
+
+        /* Stats Row */
+        .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+        .stat-mini { background: white; border-radius: var(--radius); padding: 16px; border: 1px solid var(--border); box-shadow: var(--shadow); display: flex; align-items: center; gap: 14px; }
+        .stat-mini-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0; }
+        .stat-mini-value { font-family: 'Outfit', sans-serif; font-size: 1.4rem; font-weight: 800; line-height: 1; }
+        .stat-mini-label { font-size: 0.75rem; color: var(--text3); margin-top: 2px; }
+
+        /* Modal */
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 500; align-items: center; justify-content: center; }
+        .modal-overlay.show { display: flex; }
+        .modal-box { background: white; border-radius: var(--radius); padding: 28px; width: min(95vw, 520px); max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-md); animation: fadeIn 0.25s ease; }
+        .modal-title { font-family: 'Outfit', sans-serif; font-size: 1.1rem; font-weight: 700; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .modal-close { background: none; border: none; font-size: 1.4rem; cursor: pointer; color: var(--text3); }
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--text2); margin-bottom: 5px; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 9px 13px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-size: 0.88rem; outline: none; transition: border 0.2s; font-family: inherit; }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--primary-light); }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+
+        /* Toggle Switch */
+        .toggle { position: relative; display: inline-block; width: 40px; height: 22px; }
+        .toggle input { opacity: 0; width: 0; height: 0; }
+        .toggle-slider { position: absolute; cursor: pointer; inset: 0; background: #ccc; border-radius: 22px; transition: .3s; }
+        .toggle-slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: .3s; }
+        input:checked + .toggle-slider { background: var(--primary); }
+        input:checked + .toggle-slider:before { transform: translateX(18px); }
+
+        /* Toast */
+        .toast { position: fixed; bottom: 24px; right: 24px; background: var(--primary-dark); color: white; padding: 12px 20px; border-radius: 10px; font-size: 0.88rem; font-weight: 600; z-index: 9999; display: none; align-items: center; gap: 8px; box-shadow: var(--shadow-md); }
+        .toast.show { display: flex; animation: fadeIn 0.3s ease; }
+
+        /* Pagination */
+        .pagination { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-top: 1px solid var(--border); background: var(--surface2); }
+        .pagination-info { font-size: 0.8rem; color: var(--text3); }
+        .pagination-btns { display: flex; gap: 4px; }
+        .page-btn { padding: 5px 10px; border: 1.5px solid var(--border); background: white; border-radius: 6px; font-size: 0.8rem; cursor: pointer; font-weight: 600; transition: all 0.2s; }
+        .page-btn.active, .page-btn:hover { background: var(--primary); color: white; border-color: var(--primary); }
+
+        @media (max-width: 900px) {
+            .sidebar { width: 56px; }
+            .logo-text, .nav-item span, .nav-label, .user-name, .user-role { display: none; }
+            .main { margin-left: 56px; }
+            .nav-item { justify-content: center; }
+            .stats-row { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+<div class="layout">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <div class="logo-icon"><i class="ri-leaf-fill"></i></div>
+            <div class="logo-text">Agri<span>Fresh</span></div>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-label">Manage</div>
+            <div class="nav-item active" onclick="showSection('products', this)"><i class="ri-store-2-line"></i><span>Products</span><span class="count" id="prodCount">48</span></div>
+            <div class="nav-item" onclick="showSection('orders', this)"><i class="ri-file-list-3-line"></i><span>Orders</span><span class="count">12</span></div>
+            <div class="nav-item" onclick="showSection('customers', this)"><i class="ri-user-3-line"></i><span>Customers</span></div>
+            <div class="nav-item" onclick="showSection('farmers', this)"><i class="ri-plant-line"></i><span>Farmers</span></div>
+            <div class="nav-item" onclick="showSection('coupons', this)"><i class="ri-coupon-3-line"></i><span>Coupons</span></div>
+            <div class="nav-item" onclick="showSection('categories', this)"><i class="ri-layout-grid-line"></i><span>Categories</span></div>
+            <div class="nav-label">System</div>
+            <div class="nav-item" onclick="showSection('credentials', this)"><i class="ri-shield-keyhole-line"></i><span>Credentials</span></div>
+            <div class="nav-item" href="dashboard.html" onclick="window.location.href='dashboard.html'"><i class="ri-dashboard-line"></i><span>Dashboard</span></div>
+            <div class="nav-item" onclick="window.location.href='index.html'"><i class="ri-arrow-left-line"></i><span>Back to Store</span></div>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-card">
+                <div class="user-avatar"><i class="ri-user-line"></i></div>
+                <div><div class="user-name" id="manageUserName">Admin</div><div class="user-role">Manager</div></div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+        <!-- Topbar -->
+        <div class="topbar">
+            <div class="topbar-left">
+                <h1 id="topbarTitle">Manage Products</h1>
+                <p id="topbarSub">Add, edit or remove products from your store</p>
+            </div>
+            <div class="topbar-right">
+                <div class="btn-icon" onclick="window.location.href='index.html'" title="Back to Store"><i class="ri-store-2-line"></i></div>
+                <div class="btn-icon" onclick="window.location.href='dashboard.html'" title="Dashboard"><i class="ri-dashboard-line"></i></div>
+                <button class="btn btn-primary" id="topAddBtn" onclick="openAddModal()"><i class="ri-add-line"></i> <span id="addBtnText">Add Product</span></button>
+            </div>
+        </div>
+
+        <!-- Content -->
+        <div class="content">
+
+            <!-- ===== PRODUCTS ===== -->
+            <div id="products" class="section active">
+                <div class="stats-row">
+                    <div class="stat-mini"><div class="stat-mini-icon" style="background:#e8f5e9;color:#2e7d32;"><i class="ri-store-2-line"></i></div><div><div class="stat-mini-value">48</div><div class="stat-mini-label">Total Products</div></div></div>
+                    <div class="stat-mini"><div class="stat-mini-icon" style="background:#e8f5e9;color:#2e7d32;"><i class="ri-checkbox-circle-line"></i></div><div><div class="stat-mini-value">42</div><div class="stat-mini-label">Active</div></div></div>
+                    <div class="stat-mini"><div class="stat-mini-icon" style="background:#fffde7;color:#b45309;"><i class="ri-alert-line"></i></div><div><div class="stat-mini-value">3</div><div class="stat-mini-label">Low Stock</div></div></div>
+                    <div class="stat-mini"><div class="stat-mini-icon" style="background:#fff5f5;color:#e53e3e;"><i class="ri-close-circle-line"></i></div><div><div class="stat-mini-value">3</div><div class="stat-mini-label">Out of Stock</div></div></div>
+                </div>
+                <div class="toolbar">
+                    <div class="search-box"><i class="ri-search-line"></i><input type="text" placeholder="Search products..." oninput="filterProducts(this.value)"></div>
+                    <select class="filter-select" onchange="filterProductsByCategory(this.value)">
+                        <option value="all">All Categories</option>
+                        <option value="vegetables">Vegetables</option>
+                        <option value="fruits">Fruits</option>
+                        <option value="exotics">Exotics</option>
+                        <option value="organic">Organic</option>
+                        <option value="herbs">Herbs</option>
+                    </select>
+                    <select class="filter-select" onchange="filterProductsByStatus(this.value)">
+                        <option value="all">All Status</option>
+                        <option value="Active">Active</option>
+                        <option value="Low Stock">Low Stock</option>
+                        <option value="Out of Stock">Out of Stock</option>
+                    </select>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody id="productsTableBody"></tbody>
+                    </table>
+                    <div class="pagination"><span class="pagination-info" id="prodPaginInfo">Showing 1-10 of 48</span><div class="pagination-btns"><button class="page-btn active">1</button><button class="page-btn">2</button><button class="page-btn">3</button><button class="page-btn">→</button></div></div>
+                </div>
+            </div>
+
+            <!-- ===== ORDERS ===== -->
+            <div id="orders" class="section">
+                <div class="stats-row">
+                    <div class="stat-mini"><div class="stat-mini-icon" style="background:#e8f5e9;color:#2e7d32;"><i class="ri-file-list-3-line"></i></div><div><div class="stat-mini-value">156</div><div class="stat-mini-label">Total Orders</div></div></div>
+                    <div class="stat-mini"><div class="stat-mini-icon" style="background:#fffde7;color:#b45309;"><i class="ri-time-line"></i></div><div><div class="stat-mini-value">12</div><div class="stat-mini-label">Pending</div></div></div>
+                    <div class="stat-mini"><div class="stat-mini-icon" style="background:#eff6ff;color:#1d4ed8;"><i class="ri-truck-line"></i></div><div><div class="stat-mini-value">8</div><div class="stat-mini-label">Out for Delivery</div></div></div>
+                    <div class="stat-mini"><div class="stat-mini-icon" style="background:#fff5f5;color:#e53e3e;"><i class="ri-close-circle-line"></i></div><div><div class="stat-mini-value">4</div><div class="stat-mini-label">Cancelled</div></div></div>
+                </div>
+                <div class="toolbar">
+                        <div class="search-box"><i class="ri-search-line"></i><input type="text" placeholder="Search by order ID or customer..." oninput="filterOrdersBySearch(this.value)"></div>                    <select class="filter-select" onchange="filterOrdersByStatus(this.value)">
+                        <option value="all">All Status</option>
+                        <option value="Order Placed">Order Placed</option>
+                        <option value="Processing">Processing</option>
+                        <option value="Out for Delivery">Out for Delivery</option>
+                        <option value="Delivered">Delivered</option>
+                        <option value="Cancelled">Cancelled</option>
+                    </select>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Order ID</th><th>Customer</th><th>Items</th><th>Amount</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody id="ordersTableBody"></tbody>
+                    </table>
+                    <div class="pagination"><span class="pagination-info">Showing 1-10 of 156</span><div class="pagination-btns"><button class="page-btn active">1</button><button class="page-btn">2</button><button class="page-btn">→</button></div></div>
+                </div>
+            </div>
+
+            <!-- ===== CUSTOMERS ===== -->
+            <div id="customers" class="section">
+                <div class="stats-row">
+                    <div class="stat-mini"><div class="stat-mini-icon" style="background:#e8f5e9;color:#2e7d32;"><i class="ri-user-3-line"></i></div><div><div class="stat-mini-value">89</div><div class="stat-mini-label">Total Customers</div></div></div>
+                    <div class="stat-mini"><div class="stat-mini-icon" style="background:#eff6ff;color:#1d4ed8;"><i class="ri-user-add-line"></i></div><div><div class="stat-mini-value">24</div><div class="stat-mini-label">New This Month</div></div></div>
+                    <div class="stat-mini"><div class="stat-mini-icon" style="background:#e8f5e9;color:#2e7d32;"><i class="ri-repeat-line"></i></div><div><div class="stat-mini-value">65</div><div class="stat-mini-label">Returning</div></div></div>
+                    <div class="stat-mini"><div class="stat-mini-icon" style="background:#fffde7;color:#b45309;"><i class="ri-star-line"></i></div><div><div class="stat-mini-value">4.7★</div><div class="stat-mini-label">Avg Rating</div></div></div>
+                </div>
+                <div class="toolbar">
+                    <div class="search-box"><i class="ri-search-line"></i><input type="text" placeholder="Search customers..."></div>
+                    <select class="filter-select"><option>All Customers</option><option>New</option><option>Returning</option><option>VIP</option></select>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Customer</th><th>Email</th><th>Phone</th><th>Orders</th><th>Total Spent</th><th>Joined</th><th>Actions</th></tr></thead>
+                        <tbody id="customersTableBody"></tbody>
+                    </table>
+                    <div class="pagination"><span class="pagination-info">Showing 1-10 of 89</span><div class="pagination-btns"><button class="page-btn active">1</button><button class="page-btn">2</button><button class="page-btn">→</button></div></div>
+                </div>
+            </div>
+
+            <!-- ===== FARMERS ===== -->
+            <div id="farmers" class="section">
+                <div class="stats-row">
+                    <div class="stat-mini"><div class="stat-mini-icon" style="background:#e8f5e9;color:#2e7d32;"><i class="ri-plant-line"></i></div><div><div class="stat-mini-value">18</div><div class="stat-mini-label">Total Farmers</div></div></div>
+                    <div class="stat-mini"><div class="stat-mini-icon" style="background:#e8f5e9;color:#2e7d32;"><i class="ri-checkbox-circle-line"></i></div><div><div class="stat-mini-value">14</div><div class="stat-mini-label">Verified</div></div></div>
+                    <div class="stat-mini"><div class="stat-mini-icon" style="background:#fffde7;color:#b45309;"><i class="ri-time-line"></i></div><div><div class="stat-mini-value">4</div><div class="stat-mini-label">Pending</div></div></div>
+                    <div class="stat-mini"><div class="stat-mini-icon" style="background:#eff6ff;color:#1d4ed8;"><i class="ri-map-pin-line"></i></div><div><div class="stat-mini-value">8</div><div class="stat-mini-label">States</div></div></div>
+                </div>
+                <div class="toolbar">
+                    <div class="search-box"><i class="ri-search-line"></i><input type="text" placeholder="Search farmers..."></div>
+                    <select class="filter-select"><option>All Status</option><option>Verified</option><option>Pending</option><option>Suspended</option></select>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Farmer</th><th>Location</th><th>Products</th><th>Rating</th><th>Sales</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody id="farmersTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ===== COUPONS ===== -->
+            <div id="coupons" class="section">
+                <div class="stats-row">
+                    <div class="stat-mini"><div class="stat-mini-icon" style="background:#e8f5e9;color:#2e7d32;"><i class="ri-coupon-3-line"></i></div><div><div class="stat-mini-value">12</div><div class="stat-mini-label">Total Coupons</div></div></div>
+                    <div class="stat-mini"><div class="stat-mini-icon" style="background:#e8f5e9;color:#2e7d32;"><i class="ri-checkbox-circle-line"></i></div><div><div class="stat-mini-value">8</div><div class="stat-mini-label">Active</div></div></div>
+                    <div class="stat-mini"><div class="stat-mini-icon" style="background:#fffde7;color:#b45309;"><i class="ri-history-line"></i></div><div><div class="stat-mini-value">247</div><div class="stat-mini-label">Times Used</div></div></div>
+                    <div class="stat-mini"><div class="stat-mini-icon" style="background:#fff5f5;color:#e53e3e;"><i class="ri-money-rupee-circle-line"></i></div><div><div class="stat-mini-value">₹4.2k</div><div class="stat-mini-label">Discounts Given</div></div></div>
+                </div>
+                <div class="toolbar">
+                    <div class="search-box"><i class="ri-search-line"></i><input type="text" placeholder="Search coupons..."></div>
+                    <select class="filter-select"><option>All Types</option><option>Percentage</option><option>Flat Amount</option><option>Free Delivery</option></select>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Code</th><th>Type</th><th>Discount</th><th>Min Order</th><th>Used / Limit</th><th>Expiry</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody id="couponsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ===== CATEGORIES ===== -->
+            <div id="categories" class="section">
+                <div class="cards-grid" id="categoriesGrid"></div>
+            </div>
+
+            <!-- ===== CREDENTIALS ===== -->
+            <div id="credentials" class="section">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+                    <!-- Admin Account -->
+                    <div class="card">
+                        <div class="card-header">
+                            <div><div class="card-title"><i class="ri-shield-user-line" style="color:var(--primary);"></i> Admin Account</div><div class="card-sub">Manage admin login credentials</div></div>
+                            <span class="badge badge-green">Active</span>
+                        </div>
+                        <div class="form-group"><label>Admin Name</label><input type="text" id="adminName" value="Archita Sutare"></div>
+                        <div class="form-group"><label>Email</label><input type="email" id="adminEmail" value="admin@agrifresh.com"></div>
+                        <div class="form-group"><label>New Password</label><input type="password" id="adminPwd" placeholder="Leave blank to keep current"></div>
+                        <div class="form-group"><label>Confirm Password</label><input type="password" id="adminPwdConfirm" placeholder="Re-enter new password"></div>
+                        <button class="btn btn-primary" style="width:100%;" onclick="saveAdminCredentials()"><i class="ri-save-line"></i> Save Admin Credentials</button>
+                    </div>
+                    <!-- API Keys -->
+                    <div class="card">
+                        <div class="card-header">
+                            <div><div class="card-title"><i class="ri-key-2-line" style="color:var(--primary);"></i> API & Security</div><div class="card-sub">Backend connection settings</div></div>
+                        </div>
+                        <div class="form-group"><label>Backend URL</label><input type="text" id="apiUrl" value="http://localhost:5000"></div>
+                        <div class="form-group"><label>JWT Secret (masked)</label><input type="password" value="agriculture_secret_key_123" readonly></div>
+                        <div class="form-group"><label>MongoDB URI (masked)</label><input type="password" value="mongodb+srv://admin:****@cluster0..." readonly></div>
+                        <div class="form-group" style="display:flex;justify-content:space-between;align-items:center;background:var(--surface2);padding:12px;border-radius:var(--radius-sm);">
+                            <div><div style="font-weight:600;font-size:0.85rem;">Two-Factor Auth</div><div style="font-size:0.75rem;color:var(--text3);">Extra security layer</div></div>
+                            <label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label>
+                        </div>
+                        <button class="btn btn-primary" style="width:100%;margin-top:6px;" onclick="testConnection()"><i class="ri-wifi-line"></i> Test Connection</button>
+                    </div>
+                    <!-- Role Management -->
+                    <div class="card" style="grid-column:1/-1;">
+                        <div class="card-header">
+                            <div><div class="card-title"><i class="ri-group-line" style="color:var(--primary);"></i> Staff & Role Management</div><div class="card-sub">Manage team access levels</div></div>
+                            <button class="btn btn-primary btn-sm" onclick="openAddModal('staff')"><i class="ri-user-add-line"></i> Add Staff</button>
+                        </div>
+                        <table style="width:100%;border-collapse:collapse;">
+                            <thead><tr style="background:var(--surface2);">
+                                <th style="padding:10px 14px;text-align:left;font-size:0.72rem;font-weight:700;text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--border);">Name</th>
+                                <th style="padding:10px 14px;text-align:left;font-size:0.72rem;font-weight:700;text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--border);">Email</th>
+                                <th style="padding:10px 14px;text-align:left;font-size:0.72rem;font-weight:700;text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--border);">Role</th>
+                                <th style="padding:10px 14px;text-align:left;font-size:0.72rem;font-weight:700;text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--border);">Last Login</th>
+                                <th style="padding:10px 14px;text-align:left;font-size:0.72rem;font-weight:700;text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--border);">Actions</th>
+                            </tr></thead>
+                            <tbody id="staffTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div><!-- /content -->
+    </main>
+</div>
+
+<!-- Add/Edit Modal -->
+<div class="modal-overlay" id="modalOverlay">
+    <div class="modal-box">
+        <div class="modal-title"><span id="modalTitle">Add Product</span><button class="modal-close" onclick="closeModal()">&times;</button></div>
+        <div id="modalBody"></div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+            <button class="btn btn-primary" onclick="saveModal()"><i class="ri-save-line"></i> Save</button>
+        </div>
+    </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"><i class="ri-checkbox-circle-fill"></i><span id="toastMsg">Saved!</span></div>
+
+<script>
+// --- User ---
+const user = JSON.parse(localStorage.getItem('user') || '{}');
+if (user.name) document.getElementById('manageUserName').textContent = user.name;
+
+// --- Data ---
+const productsData = [
+    { id:1,  name:'Farm Fresh Tomatoes',    img:'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=80&q=60',   category:'Vegetables', price:'₹40',  stock:50,  status:'Active' },
+    { id:2,  name:'Organic Potatoes',       img:'https://images.unsplash.com/photo-1518977676601-b53f82aba655?w=80&q=60',   category:'Vegetables', price:'₹35',  stock:100, status:'Active' },
+    { id:3,  name:'Alphonso Mangoes',       img:'https://images.unsplash.com/photo-1553279768-865429fa0078?w=80&q=60',      category:'Fruits',     price:'₹400', stock:50,  status:'Active' },
+    { id:4,  name:'Dragon Fruit',           img:'https://images.unsplash.com/photo-1527324412354-94e4da5009a7?w=80&q=60',   category:'Exotics',    price:'₹250', stock:5,   status:'Low Stock' },
+    { id:5,  name:'Baby Spinach',           img:'https://images.unsplash.com/photo-1576045057995-568f588f82fb?w=80&q=60',   category:'Leafy',      price:'₹60',  stock:12,  status:'Low Stock' },
+    { id:6,  name:'Kashmiri Apples',        img:'https://images.unsplash.com/photo-1560806887-1e4cd0b6fac6?w=80&q=60',      category:'Fruits',     price:'₹150', stock:200, status:'Active' },
+    { id:7,  name:'Hydroponic Lettuce',     img:'https://images.unsplash.com/photo-1622206151226-18ca2c9ab4a1?w=80&q=60',   category:'Organic',    price:'₹90',  stock:30,  status:'Active' },
+    { id:8,  name:'Blueberries',            img:'https://images.unsplash.com/photo-1498557850523-fd3d118b962e?w=80&q=60',   category:'Exotics',    price:'₹350', stock:0,   status:'Out of Stock' },
+    { id:9,  name:'Fresh Coriander',        img:'https://images.unsplash.com/photo-1599218380822-b4b1b4f9b1e7?w=80&q=60',   category:'Herbs',      price:'₹20',  stock:80,  status:'Active' },
+    { id:10, name:'Green Chillies',         img:'https://images.unsplash.com/photo-1534671535775-e7f36d7a5a25?w=80&q=60',   category:'Vegetables', price:'₹30',  stock:60,  status:'Active' },
+    { id:11, name:'Sweet Corn',             img:'https://images.unsplash.com/photo-1551754655-cd27e38d2076?w=80&q=60',      category:'Vegetables', price:'₹45',  stock:75,  status:'Active' },
+    { id:12, name:'Organic Carrots',        img:'https://images.unsplash.com/photo-1447175008436-054170c2e979?w=80&q=60',   category:'Organic',    price:'₹50',  stock:90,  status:'Active' },
+    { id:13, name:'Pomegranate',            img:'https://images.unsplash.com/photo-1541344999736-83eca272f6fc?w=80&q=60',   category:'Fruits',     price:'₹120', stock:40,  status:'Active' },
+    { id:14, name:'Bottle Gourd',           img:'https://images.unsplash.com/photo-1615485290382-441e4d049cb5?w=80&q=60',   category:'Vegetables', price:'₹35',  stock:55,  status:'Active' },
+    { id:15, name:'Curry Leaves',           img:'https://images.unsplash.com/photo-1603569283847-aa295f0d016a?w=80&q=60',   category:'Herbs',      price:'₹15',  stock:100, status:'Active' },
+    { id:16, name:'Strawberries',           img:'https://images.unsplash.com/photo-1464965911861-746a04b4bca6?w=80&q=60',   category:'Fruits',     price:'₹180', stock:8,   status:'Low Stock' },
+    { id:17, name:'Ridge Gourd',            img:'https://images.unsplash.com/photo-1598170845055-bc80ce6de677?w=80&q=60',   category:'Vegetables', price:'₹30',  stock:45,  status:'Active' },
+    { id:18, name:'Bitter Gourd',           img:'https://images.unsplash.com/photo-1619566636858-adf3ef46400b?w=80&q=60',   category:'Vegetables', price:'₹40',  stock:35,  status:'Active' },
+    { id:19, name:'Organic Turmeric',       img:'https://images.unsplash.com/photo-1615485500704-8e990f9900f5?w=80&q=60',   category:'Organic',    price:'₹80',  stock:60,  status:'Active' },
+    { id:20, name:'Custard Apple',          img:'https://images.unsplash.com/photo-1609252925584-c9e7c9b6c9d2?w=80&q=60',   category:'Fruits',     price:'₹100', stock:20,  status:'Active' },
+    { id:21, name:'Pumpkin',               img:'https://images.unsplash.com/photo-1570586437263-ab629fccc818?w=80&q=60',   category:'Vegetables', price:'₹35',  stock:70,  status:'Active' },
+    { id:22, name:'Fenugreek Leaves',       img:'https://images.unsplash.com/photo-1607305387299-a3d9611cd469?w=80&q=60',   category:'Leafy',      price:'₹25',  stock:50,  status:'Active' },
+    { id:23, name:'Coconut',               img:'https://images.unsplash.com/photo-1580984969071-a8da8d0f9e64?w=80&q=60',   category:'Fruits',     price:'₹45',  stock:150, status:'Active' },
+    { id:24, name:'Drumstick',             img:'https://images.unsplash.com/photo-1627735341895-9e2b8e7d8e3a?w=80&q=60',   category:'Vegetables', price:'₹40',  stock:40,  status:'Active' },
+    { id:25, name:'Organic Ginger',        img:'https://images.unsplash.com/photo-1615485290382-441e4d049cb5?w=80&q=60',   category:'Organic',    price:'₹60',  stock:55,  status:'Active' },
+    { id:26, name:'Watermelon',            img:'https://images.unsplash.com/photo-1563114773-84221bd62daa?w=80&q=60',      category:'Fruits',     price:'₹80',  stock:25,  status:'Active' },
+    { id:27, name:'Mint Leaves',           img:'https://images.unsplash.com/photo-1628556270448-4d4e4148e1b1?w=80&q=60',   category:'Herbs',      price:'₹20',  stock:90,  status:'Active' },
+    { id:28, name:'Brinjal',              img:'https://images.unsplash.com/photo-1615485020412-9c46f5ccd9c6?w=80&q=60',   category:'Vegetables', price:'₹30',  stock:65,  status:'Active' },
+    { id:29, name:'Papaya',               img:'https://images.unsplash.com/photo-1517282009859-f000ec3b26fe?w=80&q=60',   category:'Fruits',     price:'₹60',  stock:30,  status:'Active' },
+    { id:30, name:'Kale',                 img:'https://images.unsplash.com/photo-1524179091875-bf99a9a6af57?w=80&q=60',   category:'Leafy',      price:'₹70',  stock:10,  status:'Low Stock' },
+    { id:31, name:'Lady Finger (Okra)',    img:'https://images.unsplash.com/photo-1562664348-a5c4b851cce8?w=80&q=60',      category:'Vegetables', price:'₹35',  stock:80,  status:'Active' },
+    { id:32, name:'Guava',                img:'https://images.unsplash.com/photo-1536511132770-e5058c7e8c46?w=80&q=60',   category:'Fruits',     price:'₹50',  stock:45,  status:'Active' },
+    { id:33, name:'Organic Spinach',      img:'https://images.unsplash.com/photo-1576045057995-568f588f82fb?w=80&q=60',   category:'Organic',    price:'₹55',  stock:40,  status:'Active' },
+    { id:34, name:'Raw Banana',           img:'https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?w=80&q=60',   category:'Vegetables', price:'₹30',  stock:60,  status:'Active' },
+    { id:35, name:'Tender Coconut',       img:'https://images.unsplash.com/photo-1561043433-aaf687c4cf04?w=80&q=60',      category:'Fruits',     price:'₹40',  stock:100, status:'Active' },
+    { id:36, name:'Lemon',               img:'https://images.unsplash.com/photo-1590502593747-42a996133562?w=80&q=60',   category:'Fruits',     price:'₹10',  stock:200, status:'Active' },
+    { id:37, name:'Cluster Beans',        img:'https://images.unsplash.com/photo-1598512752271-33f913a5af13?w=80&q=60',   category:'Vegetables', price:'₹40',  stock:50,  status:'Active' },
+    { id:38, name:'Arugula',             img:'https://images.unsplash.com/photo-1622206151226-18ca2c9ab4a1?w=80&q=60',   category:'Leafy',      price:'₹80',  stock:0,   status:'Out of Stock' },
+    { id:39, name:'Star Fruit',          img:'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=80&q=60',      category:'Exotics',    price:'₹120', stock:15,  status:'Active' },
+    { id:40, name:'Organic Garlic',      img:'https://images.unsplash.com/photo-1615485290382-441e4d049cb5?w=80&q=60',   category:'Organic',    price:'₹70',  stock:70,  status:'Active' },
+    { id:41, name:'Capsicum (Red)',      img:'https://images.unsplash.com/photo-1534671535775-e7f36d7a5a25?w=80&q=60',   category:'Vegetables', price:'₹80',  stock:35,  status:'Active' },
+    { id:42, name:'Jackfruit',           img:'https://images.unsplash.com/photo-1561136594-7f68413baa99?w=80&q=60',      category:'Fruits',     price:'₹90',  stock:20,  status:'Active' },
+    { id:43, name:'Tulsi Leaves',        img:'https://images.unsplash.com/photo-1603569283847-aa295f0d016a?w=80&q=60',   category:'Herbs',      price:'₹25',  stock:80,  status:'Active' },
+    { id:44, name:'Sweet Potato',        img:'https://images.unsplash.com/photo-1596095703735-35b9c5d1b1f3?w=80&q=60',   category:'Vegetables', price:'₹45',  stock:55,  status:'Active' },
+    { id:45, name:'Rambutan',            img:'https://images.unsplash.com/photo-1527324412354-94e4da5009a7?w=80&q=60',   category:'Exotics',    price:'₹200', stock:8,   status:'Low Stock' },
+    { id:46, name:'Organic Onion',       img:'https://images.unsplash.com/photo-1508747703725-719777637510?w=80&q=60',   category:'Organic',    price:'₹40',  stock:120, status:'Active' },
+    { id:47, name:'Passion Fruit',       img:'https://images.unsplash.com/photo-1604351695475-2e0b8c1e8c82?w=80&q=60',   category:'Exotics',    price:'₹150', stock:0,   status:'Out of Stock' },
+    { id:48, name:'Microgreens Mix',     img:'https://images.unsplash.com/photo-1622206151226-18ca2c9ab4a1?w=80&q=60',   category:'Organic',    price:'₹120', stock:25,  status:'Active' },
+];
+
+const ordersData = [
+    { id:'#ORD-1043', customer:'Kavita M.',   items:2, amount:'₹220', date:'15 Mar 2026', status:'Order Placed' },
+    { id:'#ORD-1042', customer:'Priya S.',    items:3, amount:'₹340', date:'15 Mar 2026', status:'Delivered' },
+    { id:'#ORD-1041', customer:'Rahul M.',    items:1, amount:'₹180', date:'15 Mar 2026', status:'Processing' },
+    { id:'#ORD-1040', customer:'Anita K.',    items:4, amount:'₹520', date:'14 Mar 2026', status:'Out for Delivery' },
+    { id:'#ORD-1039', customer:'Suresh P.',   items:2, amount:'₹90',  date:'14 Mar 2026', status:'Delivered' },
+    { id:'#ORD-1038', customer:'Meena R.',    items:5, amount:'₹410', date:'13 Mar 2026', status:'Cancelled' },
+    { id:'#ORD-1037', customer:'Ajay V.',     items:1, amount:'₹150', date:'13 Mar 2026', status:'Delivered' },
+    { id:'#ORD-1036', customer:'Sneha T.',    items:3, amount:'₹270', date:'12 Mar 2026', status:'Order Placed' },
+    { id:'#ORD-1035', customer:'Rohan D.',    items:2, amount:'₹200', date:'12 Mar 2026', status:'Processing' },
+    { id:'#ORD-1034', customer:'Pooja N.',    items:4, amount:'₹480', date:'11 Mar 2026', status:'Delivered' },
+    { id:'#ORD-1033', customer:'Vikram S.',   items:1, amount:'₹60',  date:'11 Mar 2026', status:'Cancelled' },
+    { id:'#ORD-1032', customer:'Divya M.',    items:2, amount:'₹310', date:'10 Mar 2026', status:'Delivered' },
+    { id:'#ORD-1031', customer:'Kiran B.',    items:3, amount:'₹390', date:'10 Mar 2026', status:'Out for Delivery' },
+    { id:'#ORD-1030', customer:'Neha G.',     items:1, amount:'₹120', date:'09 Mar 2026', status:'Delivered' },
+    { id:'#ORD-1029', customer:'Amit P.',     items:5, amount:'₹550', date:'09 Mar 2026', status:'Processing' },
+    { id:'#ORD-1028', customer:'Sunita K.',   items:2, amount:'₹240', date:'08 Mar 2026', status:'Order Placed' },
+    { id:'#ORD-1027', customer:'Ravi L.',     items:1, amount:'₹80',  date:'08 Mar 2026', status:'Delivered' },
+    { id:'#ORD-1026', customer:'Prerna J.',   items:3, amount:'₹360', date:'07 Mar 2026', status:'Cancelled' },
+    { id:'#ORD-1025', customer:'Deepak R.',   items:2, amount:'₹190', date:'07 Mar 2026', status:'Delivered' },
+    { id:'#ORD-1024', customer:'Kavya S.',    items:4, amount:'₹430', date:'06 Mar 2026', status:'Out for Delivery' },
+    { id:'#ORD-1023', customer:'Mohan T.',    items:1, amount:'₹70',  date:'06 Mar 2026', status:'Delivered' },
+    { id:'#ORD-1022', customer:'Asha V.',     items:2, amount:'₹280', date:'05 Mar 2026', status:'Processing' },
+    { id:'#ORD-1021', customer:'Sanjay N.',   items:3, amount:'₹320', date:'05 Mar 2026', status:'Order Placed' },
+    { id:'#ORD-1020', customer:'Lata P.',     items:1, amount:'₹110', date:'04 Mar 2026', status:'Delivered' },
+    { id:'#ORD-1019', customer:'Nitin K.',    items:2, amount:'₹160', date:'04 Mar 2026', status:'Delivered' },
+    { id:'#ORD-1018', customer:'Geeta M.',    items:4, amount:'₹500', date:'03 Mar 2026', status:'Cancelled' },
+    { id:'#ORD-1017', customer:'Sachin R.',   items:1, amount:'₹90',  date:'03 Mar 2026', status:'Delivered' },
+    { id:'#ORD-1016', customer:'Rekha S.',    items:3, amount:'₹370', date:'02 Mar 2026', status:'Processing' },
+    { id:'#ORD-1015', customer:'Vijay D.',    items:2, amount:'₹210', date:'02 Mar 2026', status:'Out for Delivery' },
+    { id:'#ORD-1014', customer:'Ananya B.',   items:1, amount:'₹130', date:'01 Mar 2026', status:'Delivered' },
+];
+
+const customersData = [
+    { name:'Priya Sharma',   email:'priya@gmail.com',   phone:'9876543210', orders:8,  spent:'₹2,840', joined:'Jan 2026' },
+    { name:'Rahul Mehta',    email:'rahul@gmail.com',   phone:'9867452310', orders:5,  spent:'₹1,650', joined:'Feb 2026' },
+    { name:'Anita Kumar',    email:'anita@gmail.com',   phone:'9756341200', orders:12, spent:'₹4,120', joined:'Dec 2025' },
+    { name:'Suresh Patil',   email:'suresh@gmail.com',  phone:'9645230100', orders:3,  spent:'₹890',   joined:'Mar 2026' },
+    { name:'Meena Rao',      email:'meena@gmail.com',   phone:'9534120900', orders:7,  spent:'₹2,100', joined:'Jan 2026' },
+    { name:'Kavita Joshi',   email:'kavita@gmail.com',  phone:'9823456710', orders:4,  spent:'₹1,200', joined:'Feb 2026' },
+    { name:'Ajay Verma',     email:'ajay@gmail.com',    phone:'9712345670', orders:6,  spent:'₹1,980', joined:'Jan 2026' },
+    { name:'Sneha Tiwari',   email:'sneha@gmail.com',   phone:'9601234560', orders:2,  spent:'₹560',   joined:'Mar 2026' },
+    { name:'Rohan Desai',    email:'rohan@gmail.com',   phone:'9590123450', orders:9,  spent:'₹3,200', joined:'Dec 2025' },
+    { name:'Pooja Nair',     email:'pooja@gmail.com',   phone:'9489012340', orders:1,  spent:'₹340',   joined:'Mar 2026' },
+    { name:'Vikram Singh',   email:'vikram@gmail.com',  phone:'9378901230', orders:14, spent:'₹5,600', joined:'Nov 2025' },
+    { name:'Divya Menon',    email:'divya@gmail.com',   phone:'9267890120', orders:3,  spent:'₹950',   joined:'Feb 2026' },
+    { name:'Kiran Bhat',     email:'kiran@gmail.com',   phone:'9156789010', orders:5,  spent:'₹1,750', joined:'Jan 2026' },
+    { name:'Neha Gupta',     email:'neha@gmail.com',    phone:'9045678900', orders:8,  spent:'₹2,640', joined:'Dec 2025' },
+    { name:'Amit Patel',     email:'amit@gmail.com',    phone:'8934567890', orders:11, spent:'₹3,890', joined:'Oct 2025' },
+    { name:'Sunita Kulkarni',email:'sunita@gmail.com',  phone:'8823456780', orders:2,  spent:'₹480',   joined:'Mar 2026' },
+    { name:'Ravi Lad',       email:'ravi@gmail.com',    phone:'8712345670', orders:6,  spent:'₹2,010', joined:'Jan 2026' },
+    { name:'Prerna Jain',    email:'prerna@gmail.com',  phone:'8601234560', orders:4,  spent:'₹1,320', joined:'Feb 2026' },
+    { name:'Deepak Reddy',   email:'deepak@gmail.com',  phone:'8590123450', orders:7,  spent:'₹2,450', joined:'Nov 2025' },
+    { name:'Kavya Shetty',   email:'kavya@gmail.com',   phone:'8489012340', orders:3,  spent:'₹870',   joined:'Feb 2026' },
+];
+
+const farmersData = [
+    { name:'Ramesh Kumar',    location:'Pune, MH',        products:12, rating:'4.8★', sales:'₹18,400', status:'Verified' },
+    { name:'Suresh Patil',    location:'Nashik, MH',      products:8,  rating:'4.6★', sales:'₹12,200', status:'Verified' },
+    { name:'Devgad Farms',    location:'Ratnagiri, MH',   products:5,  rating:'5.0★', sales:'₹22,100', status:'Verified' },
+    { name:'Urban Leaf',      location:'Navi Mumbai, MH', products:15, rating:'4.9★', sales:'₹31,500', status:'Verified' },
+    { name:'Kisan Farm',      location:'Pune, MH',        products:6,  rating:'4.3★', sales:'₹8,900',  status:'Pending' },
+    { name:'Tariq Ali',       location:'Srinagar, J&K',   products:3,  rating:'4.9★', sales:'₹15,200', status:'Verified' },
+    { name:'Green Valley',    location:'Kolhapur, MH',    products:10, rating:'4.7★', sales:'₹19,800', status:'Verified' },
+    { name:'Bharat Agro',     location:'Nagpur, MH',      products:7,  rating:'4.4★', sales:'₹11,300', status:'Verified' },
+    { name:'Vinod Sharma',    location:'Jaipur, RJ',      products:4,  rating:'4.2★', sales:'₹7,600',  status:'Pending' },
+    { name:'Kerala Spices',   location:'Kochi, KL',       products:9,  rating:'4.8★', sales:'₹24,500', status:'Verified' },
+    { name:'Gupta Farms',     location:'Lucknow, UP',     products:6,  rating:'4.5★', sales:'₹13,100', status:'Verified' },
+    { name:'Sahyadri Co-op',  location:'Satara, MH',      products:11, rating:'4.6★', sales:'₹20,700', status:'Verified' },
+    { name:'Nirmala Devi',    location:'Coimbatore, TN',  products:3,  rating:'4.3★', sales:'₹6,800',  status:'Pending' },
+    { name:'Punjab Fresh',    location:'Amritsar, PB',    products:8,  rating:'4.7★', sales:'₹17,400', status:'Verified' },
+    { name:'Arjun Singh',     location:'Bhopal, MP',      products:5,  rating:'4.1★', sales:'₹9,200',  status:'Pending' },
+    { name:'Deccan Organics', location:'Hyderabad, TS',   products:13, rating:'4.9★', sales:'₹28,600', status:'Verified' },
+    { name:'Ritesh Gaikwad',  location:'Aurangabad, MH',  products:4,  rating:'4.4★', sales:'₹8,100',  status:'Verified' },
+    { name:'Himalayan Herbs', location:'Dehradun, UK',    products:7,  rating:'4.8★', sales:'₹16,900', status:'Verified' },
+];
+
+const couponsData = [
+    { code:'FRESH20', type:'Percentage', discount:'20%', minOrder:'₹300', used:42, limit:100, expiry:'31 Mar 2026', status:'Active' },
+    { code:'SAVE50', type:'Flat Amount', discount:'₹50', minOrder:'₹500', used:85, limit:200, expiry:'30 Apr 2026', status:'Active' },
+    { code:'ORGANIC10', type:'Percentage', discount:'10%', minOrder:'₹200', used:23, limit:50, expiry:'15 Apr 2026', status:'Active' },
+    { code:'FREEDEL', type:'Free Delivery', discount:'100%', minOrder:'₹400', used:67, limit:100, expiry:'20 Mar 2026', status:'Expired' },
+    { code:'NEWUSER', type:'Flat Amount', discount:'₹100', minOrder:'₹600', used:12, limit:500, expiry:'31 Dec 2026', status:'Active' },
+];
+
+const defaultCategories = [
+    { name:'Vegetables', icon:'🥦', count:18, color:'#e8f5e9', iconColor:'#2e7d32' },
+    { name:'Fruits', icon:'🍎', count:12, color:'#fff3e0', iconColor:'#e65100' },
+    { name:'Exotics & Premium', icon:'🐉', count:8, color:'#f3e5f5', iconColor:'#7b1fa2' },
+    { name:'Organic', icon:'🌿', count:10, color:'#e8f5e9', iconColor:'#1b5e20' },
+    { name:'Leafy Vegetables', icon:'🥬', count:6, color:'#e0f2f1', iconColor:'#00695c' },
+    { name:'Herbs', icon:'🌱', count:7, color:'#f1f8e9', iconColor:'#33691e' },
+    { name:'Hydroponic', icon:'💧', count:5, color:'#e3f2fd', iconColor:'#1565c0' },
+    { name:'Root Vegetables', icon:'🥕', count:8, color:'#fff8e1', iconColor:'#f57f17' },
+];
+const savedCats = localStorage.getItem('agri_categories');
+const categoriesData = savedCats ? JSON.parse(savedCats) : [...defaultCategories];
+
+const staffData = [
+    { name:'Archita Sutare', email:'archita@agrifresh.com', role:'Admin', lastLogin:'Today, 12:30pm' },
+    { name:'Ravi Kumar', email:'ravi@agrifresh.com', role:'Manager', lastLogin:'Today, 10:15am' },
+    { name:'Sunita Patil', email:'sunita@agrifresh.com', role:'Support', lastLogin:'Yesterday' },
+];
+
+// --- Status badge map ---
+function statusBadge(status) {
+    const map = {
+        'Active': 'badge-green', 'Verified': 'badge-green', 'Delivered': 'badge-green',
+        'Low Stock': 'badge-yellow', 'Processing': 'badge-yellow', 'Order Placed': 'badge-yellow', 'Pending': 'badge-yellow',
+        'Out for Delivery': 'badge-blue',
+        'Out of Stock': 'badge-red', 'Cancelled': 'badge-red', 'Expired': 'badge-red', 'Suspended': 'badge-red',
+        'Admin': 'badge-purple', 'Manager': 'badge-blue', 'Support': 'badge-gray',
+    };
+    return `<span class="badge ${map[status] || 'badge-gray'}">${status}</span>`;
+}
+
+// --- Render Products ---
+function renderProducts(data) {
+    document.getElementById('productsTableBody').innerHTML = data.map(p => `
+        <tr>
+            <td><div style="display:flex;align-items:center;gap:10px;">
+                <div class="product-img"><img src="${p.img}" alt="${p.name}" onerror="this.parentElement.innerHTML='🌱'"></div>
+                <span style="font-weight:600;">${p.name}</span>
+            </div></td>
+            <td>${p.category}</td>
+            <td style="font-weight:700;color:var(--primary);">${p.price}</td>
+            <td><span style="font-weight:600;color:${p.stock===0?'var(--danger)':p.stock<15?'var(--warning)':'var(--text)'};">${p.stock}</span></td>
+            <td>${statusBadge(p.status)}</td>
+            <td><div style="display:flex;gap:6px;">
+                <button class="btn btn-secondary btn-sm" onclick="editProduct(${p.id})"><i class="ri-edit-line"></i></button>
+                <button class="btn btn-danger btn-sm" onclick="deleteItem('product', ${p.id})"><i class="ri-delete-bin-line"></i></button>
+            </div></td>
+        </tr>`).join('');
+}
+
+// --- Render Orders ---
+let currentOrderPage = 1;
+let currentOrderData = [];
+
+function renderOrders(data, page) {
+    currentOrderData = data;
+    currentOrderPage = page || 1;
+    const start = (currentOrderPage - 1) * 10;
+    const end = start + 10;
+    const pageData = data.slice(start, end);
+    const totalPages = Math.ceil(data.length / 10);
+
+    document.getElementById('ordersTableBody').innerHTML = pageData.map(o => `
+        <tr>
+            <td style="font-weight:700;color:var(--primary);">${o.id}</td>
+            <td>${o.customer}</td>
+            <td>${o.items} item(s)</td>
+            <td style="font-weight:700;">${o.amount}</td>
+            <td style="color:var(--text3);font-size:0.8rem;">${o.date}</td>
+            <td>${statusBadge(o.status)}</td>
+            <td><select onchange="updateOrderStatus('${o.id}', this.value)" style="padding:5px 8px;border:1.5px solid var(--border);border-radius:6px;font-size:0.78rem;cursor:pointer;">
+                <option ${o.status==='Order Placed'?'selected':''}>Order Placed</option>
+                <option ${o.status==='Processing'?'selected':''}>Processing</option>
+                <option ${o.status==='Out for Delivery'?'selected':''}>Out for Delivery</option>
+                <option ${o.status==='Delivered'?'selected':''}>Delivered</option>
+                <option ${o.status==='Cancelled'?'selected':''}>Cancelled</option>
+            </select></td>
+        </tr>`).join('');
+
+    // Update pagination
+    const paginInfo = document.querySelector('#orders .pagination-info');
+    const paginBtns = document.querySelector('#orders .pagination-btns');
+    if (paginInfo) paginInfo.textContent = `Showing ${start+1}-${Math.min(end, data.length)} of ${data.length}`;
+    if (paginBtns) {
+        let html = '';
+        for (let i = 1; i <= totalPages; i++) {
+            html += `<button class="page-btn ${i===currentOrderPage?'active':''}" onclick="renderOrders(currentOrderData,${i})">${i}</button>`;
+        }
+        if (currentOrderPage < totalPages) html += `<button class="page-btn" onclick="renderOrders(currentOrderData,${currentOrderPage+1})">→</button>`;
+        paginBtns.innerHTML = html;
+    }
+}
+
+// --- Render Customers ---
+let currentCustomerPage = 1;
+let currentCustomerData = [];
+
+function renderCustomers(data, page) {
+    currentCustomerData = data;
+    currentCustomerPage = page || 1;
+    const start = (currentCustomerPage - 1) * 10;
+    const end = start + 10;
+    const pageData = data.slice(start, end);
+    const totalPages = Math.ceil(data.length / 10);
+
+    document.getElementById('customersTableBody').innerHTML = pageData.map(c => `
+        <tr>
+            <td><div style="display:flex;align-items:center;gap:10px;">
+                <div style="width:34px;height:34px;border-radius:50%;background:var(--primary-pale);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--primary);">${c.name.charAt(0)}</div>
+                <span style="font-weight:600;">${c.name}</span>
+            </div></td>
+            <td style="font-size:0.82rem;">${c.email}</td>
+            <td style="font-size:0.82rem;">${c.phone}</td>
+            <td style="font-weight:600;">${c.orders}</td>
+            <td style="font-weight:700;color:var(--primary);">${c.spent}</td>
+            <td style="font-size:0.82rem;color:var(--text3);">${c.joined}</td>
+            <td><div style="display:flex;gap:6px;">
+                <button class="btn btn-secondary btn-sm"><i class="ri-eye-line"></i></button>
+                <button class="btn btn-danger btn-sm"><i class="ri-delete-bin-line"></i></button>
+            </div></td>
+        </tr>`).join('');
+
+    // Update pagination
+    const paginInfo = document.querySelector('#customers .pagination-info');
+    const paginBtns = document.querySelector('#customers .pagination-btns');
+    if (paginInfo) paginInfo.textContent = `Showing ${start+1}-${Math.min(end, data.length)} of ${data.length}`;
+    if (paginBtns) {
+        let html = '';
+        for (let i = 1; i <= totalPages; i++) {
+            html += `<button class="page-btn ${i===currentCustomerPage?'active':''}" onclick="renderCustomers(currentCustomerData,${i})">${i}</button>`;
+        }
+        if (currentCustomerPage < totalPages) html += `<button class="page-btn" onclick="renderCustomers(currentCustomerData,${currentCustomerPage+1})">→</button>`;
+        paginBtns.innerHTML = html;
+    }
+}
+
+// --- Render Farmers ---
+let currentFarmerPage = 1;
+let currentFarmerData = [];
+
+function renderFarmers(data, page) {
+    data = data || farmersData;
+    currentFarmerData = data;
+    currentFarmerPage = page || 1;
+    const start = (currentFarmerPage - 1) * 10;
+    const end = start + 10;
+    const pageData = data.slice(start, end);
+    const totalPages = Math.ceil(data.length / 10);
+
+    document.getElementById('farmersTableBody').innerHTML = pageData.map(f => `
+        <tr>
+            <td style="font-weight:600;">${f.name}</td>
+            <td><i class="ri-map-pin-line" style="color:var(--primary);"></i> ${f.location}</td>
+            <td>${f.products}</td>
+            <td style="color:var(--accent-dark);font-weight:600;">${f.rating}</td>
+            <td style="font-weight:700;color:var(--primary);">${f.sales}</td>
+            <td>${statusBadge(f.status)}</td>
+            <td><div style="display:flex;gap:6px;">
+                <button class="btn btn-secondary btn-sm" onclick="showToast('${f.name}')"><i class="ri-eye-line"></i></button>
+                <button class="btn btn-primary btn-sm" onclick="showToast('${f.name} verified ✅')"><i class="ri-checkbox-circle-line"></i></button>
+                <button class="btn btn-danger btn-sm"><i class="ri-delete-bin-line"></i></button>
+            </div></td>
+        </tr>`).join('');
+
+    const paginInfo = document.querySelector('#farmers .pagination-info');
+    const paginBtns = document.querySelector('#farmers .pagination-btns');
+    if (paginInfo) paginInfo.textContent = `Showing ${start+1}-${Math.min(end,data.length)} of ${data.length}`;
+    if (paginBtns) {
+        let html = '';
+        for (let i = 1; i <= totalPages; i++) html += `<button class="page-btn ${i===currentFarmerPage?'active':''}" onclick="renderFarmers(currentFarmerData,${i})">${i}</button>`;
+        if (currentFarmerPage < totalPages) html += `<button class="page-btn" onclick="renderFarmers(currentFarmerData,${currentFarmerPage+1})">→</button>`;
+        paginBtns.innerHTML = html;
+    }
+}
+// --- Render Coupons ---
+function renderCoupons(data) {
+    document.getElementById('couponsTableBody').innerHTML = data.map(c => `
+        <tr>
+            <td><span style="font-family:monospace;font-weight:700;background:var(--primary-pale);color:var(--primary);padding:3px 8px;border-radius:5px;">${c.code}</span></td>
+            <td>${c.type}</td>
+            <td style="font-weight:700;color:var(--primary);">${c.discount}</td>
+            <td>${c.minOrder}</td>
+            <td><span style="font-weight:600;">${c.used}</span><span style="color:var(--text3);">/${c.limit}</span></td>
+            <td style="font-size:0.82rem;color:var(--text3);">${c.expiry}</td>
+            <td>${statusBadge(c.status)}</td>
+            <td><div style="display:flex;gap:6px;">
+                <button class="btn btn-secondary btn-sm"><i class="ri-edit-line"></i></button>
+                <button class="btn btn-danger btn-sm"><i class="ri-delete-bin-line"></i></button>
+            </div></td>
+        </tr>`).join('');
+}
+
+// --- Render Categories ---
+function renderCategories() {
+    localStorage.setItem('agri_categories', JSON.stringify(categoriesData));
+    document.getElementById('categoriesGrid').innerHTML = categoriesData.map((c, idx) => `
+        <div class="card">
+            <div class="card-header">
+                <div style="display:flex;align-items:center;gap:12px;">
+                    <div style="width:48px;height:48px;background:${c.color};border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;">${c.icon}</div>
+                    <div><div class="card-title">${c.name}</div><div class="card-sub">${c.count} products</div></div>
+                </div>
+                <div class="card-actions">
+                    <button class="btn btn-secondary btn-sm" onclick="editCategory(${idx})"><i class="ri-edit-line"></i></button>
+                    <button class="btn btn-danger btn-sm" onclick="deleteCategory(${idx})"><i class="ri-delete-bin-line"></i></button>
+                </div>
+            </div>
+            <div style="height:6px;background:var(--border);border-radius:3px;margin-top:8px;">
+                <div style="height:100%;width:${Math.round(c.count/18*100)}%;background:${c.iconColor};border-radius:3px;"></div>
+            </div>
+        </div>`).join('') +
+        `<div class="card" style="border-style:dashed;cursor:pointer;display:flex;align-items:center;justify-content:center;min-height:120px;" onclick="openAddModal('category')">
+            <div style="text-align:center;color:var(--text3);">
+                <i class="ri-add-circle-line" style="font-size:2rem;display:block;margin-bottom:8px;"></i>
+                <span style="font-weight:600;font-size:0.88rem;">Add Category</span>
+            </div>
+        </div>`;
+}
+
+// --- Render Staff ---
+function renderStaff() {
+    document.getElementById('staffTableBody').innerHTML = staffData.map(s => `
+        <tr>
+            <td><div style="display:flex;align-items:center;gap:10px;">
+                <div style="width:32px;height:32px;border-radius:50%;background:var(--primary-pale);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--primary);font-size:0.85rem;">${s.name.charAt(0)}</div>
+                <span style="font-weight:600;">${s.name}</span>
+            </div></td>
+            <td style="font-size:0.82rem;">${s.email}</td>
+            <td>${statusBadge(s.role)}</td>
+            <td style="font-size:0.8rem;color:var(--text3);">${s.lastLogin}</td>
+            <td><div style="display:flex;gap:6px;">
+                <button class="btn btn-secondary btn-sm"><i class="ri-edit-line"></i></button>
+                <button class="btn btn-danger btn-sm"><i class="ri-delete-bin-line"></i></button>
+            </div></td>
+        </tr>`).join('');
+}
+
+// --- Pagination ---
+let currentPage = 1;
+const itemsPerPage = 10;
+let currentData = [];
+
+function renderProductsPaged(data, page) {
+    currentData = data;
+    currentPage = page || 1;
+    const start = (currentPage - 1) * itemsPerPage;
+    const end = start + itemsPerPage;
+    const pageData = data.slice(start, end);
+    const totalPages = Math.ceil(data.length / itemsPerPage);
+
+    renderProducts(pageData);
+
+    // Update pagination info
+    const info = document.getElementById('prodPaginInfo');
+    if (info) info.textContent = `Showing ${start + 1}-${Math.min(end, data.length)} of ${data.length}`;
+
+    // Update pagination buttons
+    const btns = document.querySelector('#products .pagination-btns');
+    if (!btns) return;
+    let html = '';
+    for (let i = 1; i <= totalPages; i++) {
+        html += `<button class="page-btn ${i === currentPage ? 'active' : ''}" onclick="renderProductsPaged(currentData, ${i})">${i}</button>`;
+    }
+    if (currentPage < totalPages) {
+        html += `<button class="page-btn" onclick="renderProductsPaged(currentData, ${currentPage + 1})">→</button>`;
+    }
+    btns.innerHTML = html;
+}
+
+// --- Initial Render ---
+renderProductsPaged(productsData, 1);
+renderOrders(ordersData);
+renderCustomers(customersData);
+renderFarmers(farmersData);
+renderCoupons(couponsData);
+renderCategories();
+renderStaff();
+
+// --- Section Switching ---
+const sectionMeta = {
+    products:    { title:'Manage Products', sub:'Add, edit or remove products', btn:'Add Product' },
+    orders:      { title:'Manage Orders', sub:'View and update order statuses', btn:'Export Orders' },
+    customers:   { title:'Manage Customers', sub:'View and manage customer accounts', btn:'Add Customer' },
+    farmers:     { title:'Manage Farmers & Sellers', sub:'Verify and manage farm partners', btn:'Add Farmer' },
+    coupons:     { title:'Manage Coupons & Offers', sub:'Create and manage discount codes', btn:'Add Coupon' },
+    categories:  { title:'Manage Categories', sub:'Organise your product categories', btn:'Add Category' },
+    credentials: { title:'Credentials & Security', sub:'Manage access and authentication', btn:'Add Staff' },
+};
+
+function showSection(id, el) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    if (el) el.classList.add('active');
+    const meta = sectionMeta[id] || {};
+    document.getElementById('topbarTitle').textContent = meta.title || '';
+    document.getElementById('topbarSub').textContent = meta.sub || '';
+    document.getElementById('addBtnText').textContent = meta.btn || 'Add';
+}
+
+// --- Filter Products ---
+function filterProducts(q) {
+    const filtered = productsData.filter(p => p.name.toLowerCase().includes(q.toLowerCase()));
+    renderProductsPaged(filtered, 1);
+}
+function filterProductsByStatus(status) {
+    const filtered = status === 'all' ? productsData : productsData.filter(p => p.status === status);
+    renderProductsPaged(filtered, 1);
+}
+function filterProductsByCategory(cat) {
+    const filtered = cat === 'all' ? productsData : productsData.filter(p => p.category.toLowerCase().includes(cat));
+    renderProductsPaged(filtered, 1);
+}
+
+// --- Update Order Status ---
+function updateOrderStatus(id, status) {
+    const order = ordersData.find(o => o.id === id);
+    if (order) { order.status = status; showToast(`Order ${id} updated to ${status}`); }
+}
+
+function filterOrdersBySearch(q) {
+    const filtered = ordersData.filter(o =>
+        o.id.toLowerCase().includes(q.toLowerCase()) ||
+        o.customer.toLowerCase().includes(q.toLowerCase())
+    );
+    renderOrders(filtered, 1);
+}
+
+// --- Modal Forms ---
+const modalForms = {
+    product: {
+        title: 'Add New Product',
+        html: `
+            <div class="form-row">
+                <div class="form-group"><label>Product Name</label><input type="text" placeholder="e.g. Fresh Tomatoes"></div>
+                <div class="form-group"><label>Category</label><select><option>Vegetables</option><option>Fruits</option><option>Exotics</option><option>Organic</option><option>Herbs</option></select></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Price (₹)</label><input type="number" placeholder="e.g. 40"></div>
+                <div class="form-group"><label>Unit</label><input type="text" placeholder="e.g. 1 kg"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Stock Quantity</label><input type="number" placeholder="e.g. 100"></div>
+                <div class="form-group"><label>Discount (%)</label><input type="number" placeholder="e.g. 10"></div>
+            </div>
+            <div class="form-group">
+                <label>Farmer / Seller</label>
+                <select id="prodFarmerSelect" onchange="toggleNewFarmer(this.value)" style="margin-bottom:8px;">
+                    <option value="">-- Select Existing --</option>
+                    <option>Ramesh Kumar - Pune</option>
+                    <option>Urban Leaf - Navi Mumbai</option>
+                    <option>Devgad Farms - Ratnagiri</option>
+                    <option value="__new__">+ Add New Farmer / Seller</option>
+                </select>
+                <div id="newFarmerFields" style="display:none;background:#f0faf0;border-radius:10px;padding:12px;border:1.5px solid #a5d6a7;margin-top:6px;">
+                    <div style="font-size:0.78rem;font-weight:700;color:#2e7d32;margin-bottom:10px;"><i class="ri-user-add-line"></i> New Farmer / Seller Details</div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+                        <div><label style="font-size:0.78rem;color:#555;">Full Name *</label><input type="text" id="newFarmerName" placeholder="e.g. Suresh Patil" style="width:100%;margin-top:4px;padding:8px;border:1.5px solid #d4e8d4;border-radius:8px;font-size:0.85rem;"></div>
+                        <div><label style="font-size:0.78rem;color:#555;">Shop / Farm Name</label><input type="text" id="newFarmerShop" placeholder="e.g. Patil Organic Farm" style="width:100%;margin-top:4px;padding:8px;border:1.5px solid #d4e8d4;border-radius:8px;font-size:0.85rem;"></div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+                        <div><label style="font-size:0.78rem;color:#555;">Village / City *</label><input type="text" id="newFarmerVillage" placeholder="e.g. Nashik, Maharashtra" style="width:100%;margin-top:4px;padding:8px;border:1.5px solid #d4e8d4;border-radius:8px;font-size:0.85rem;"></div>
+                        <div><label style="font-size:0.78rem;color:#555;">Phone Number</label><input type="text" id="newFarmerPhone" placeholder="e.g. 9876543210" style="width:100%;margin-top:4px;padding:8px;border:1.5px solid #d4e8d4;border-radius:8px;font-size:0.85rem;"></div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+                        <div><label style="font-size:0.78rem;color:#555;">Farm Type</label><select id="newFarmerType" style="width:100%;margin-top:4px;padding:8px;border:1.5px solid #d4e8d4;border-radius:8px;font-size:0.85rem;"><option>Individual Farmer</option><option>Farm Company</option><option>Organic Seller</option><option>Wholesale Dealer</option></select></div>
+                        <div><label style="font-size:0.78rem;color:#555;">Years of Experience</label><input type="number" id="newFarmerExp" placeholder="e.g. 5" style="width:100%;margin-top:4px;padding:8px;border:1.5px solid #d4e8d4;border-radius:8px;font-size:0.85rem;"></div>
+                    </div>
+                    <button type="button" onclick="addNewFarmerToList()" style="width:100%;padding:8px;background:#2e7d32;color:white;border:none;border-radius:8px;font-size:0.85rem;font-weight:700;cursor:pointer;"><i class="ri-save-line"></i> Save & Select Farmer</button>
+                </div>
+            </div>
+            <div class="form-group"><label>Image URL</label><input type="text" id="prodImg" placeholder="https://..."></div>
+            <div class="form-group"><label>Description</label><textarea id="prodDesc" rows="2" placeholder="Brief product description..."></textarea></div>
+            <div style="display:flex;gap:16px;">
+                <label style="display:flex;align-items:center;gap:8px;font-size:0.85rem;cursor:pointer;"><input type="checkbox" id="prodOrganic"> Organic</label>
+                <label style="display:flex;align-items:center;gap:8px;font-size:0.85rem;cursor:pointer;"><input type="checkbox" id="prodFresh"> Fresh Today</label>
+                <label style="display:flex;align-items:center;gap:8px;font-size:0.85rem;cursor:pointer;"><input type="checkbox" id="prodActive" checked> Active</label>
+            </div>`
+    },
+    coupon: {
+        title: 'Add New Coupon',
+        html: `
+            <div class="form-row">
+                <div class="form-group"><label>Coupon Code</label><input type="text" placeholder="e.g. FRESH20" style="text-transform:uppercase;font-family:monospace;"></div>
+                <div class="form-group"><label>Type</label><select><option>Percentage</option><option>Flat Amount</option><option>Free Delivery</option></select></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Discount Value</label><input type="text" placeholder="e.g. 20 or 50"></div>
+                <div class="form-group"><label>Min Order (₹)</label><input type="number" placeholder="e.g. 300"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Usage Limit</label><input type="number" placeholder="e.g. 100"></div>
+                <div class="form-group"><label>Expiry Date</label><input type="date"></div>
+            </div>
+            <div class="form-group"><label>Description</label><input type="text" placeholder="Optional description"></div>`
+    },
+    farmer: {
+        title: 'Add New Farmer',
+        html: `
+            <div class="form-row">
+                <div class="form-group"><label>Farm / Seller Name</label><input type="text" placeholder="e.g. Green Valley Farms"></div>
+                <div class="form-group"><label>Owner Name</label><input type="text" placeholder="e.g. Ramesh Kumar"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Phone</label><input type="text" placeholder="10-digit number"></div>
+                <div class="form-group"><label>Email</label><input type="email" placeholder="farmer@email.com"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Location</label><input type="text" placeholder="e.g. Pune, Maharashtra"></div>
+                <div class="form-group"><label>Specialty</label><input type="text" placeholder="e.g. Organic Vegetables"></div>
+            </div>
+            <div class="form-group"><label>Status</label><select><option>Pending</option><option>Verified</option></select></div>`
+    },
+    category: {
+        title: 'Add New Category',
+        html: `
+            <div class="form-group"><label>Category Name</label><input type="text" id="catName" placeholder="e.g. Dairy Products"></div>
+            <div class="form-group"><label>Emoji Icon</label><input type="text" id="catEmoji" placeholder="e.g. 🥛" style="font-size:1.2rem;"></div>
+            <div class="form-group"><label>Description</label><input type="text" id="catDesc" placeholder="Brief description"></div>`
+    },
+    staff: {
+        title: 'Add Staff Member',
+        html: `
+            <div class="form-row">
+                <div class="form-group"><label>Full Name</label><input type="text" placeholder="Staff name"></div>
+                <div class="form-group"><label>Role</label><select><option>Manager</option><option>Support</option><option>Delivery</option></select></div>
+            </div>
+            <div class="form-group"><label>Email</label><input type="email" placeholder="staff@agrifresh.com"></div>
+            <div class="form-group"><label>Temporary Password</label><input type="password" placeholder="Set initial password"></div>`
+    }
+};
+
+let currentModal = 'product';
+
+function openAddModal(type) {
+    currentModal = type || getCurrentSection();
+    const form = modalForms[currentModal] || modalForms.product;
+    document.getElementById('modalTitle').textContent = form.title;
+    document.getElementById('modalBody').innerHTML = form.html;
+    document.getElementById('modalOverlay').classList.add('show');
+}
+
+function getCurrentSection() {
+    const active = document.querySelector('.section.active');
+    return active ? active.id : 'product';
+}
+
+function editProduct(id) {
+    const p = productsData.find(x => x.id === id);
+    if (!p) return;
+    currentModal = 'product';
+    const form = modalForms.product;
+    document.getElementById('modalTitle').textContent = 'Edit Product';
+    document.getElementById('modalBody').innerHTML = form.html;
+    document.getElementById('modalOverlay').classList.add('show');
+    showToast('Product loaded for editing');
+}
+
+function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('show');
+}
+
+function toggleNewFarmer(val) {
+    const fields = document.getElementById('newFarmerFields');
+    if (fields) fields.style.display = val === '__new__' ? 'block' : 'none';
+}
+
+function addNewFarmerToList() {
+    const name = document.getElementById('newFarmerName')?.value.trim();
+    const village = document.getElementById('newFarmerVillage')?.value.trim();
+    const shop = document.getElementById('newFarmerShop')?.value.trim();
+    const phone = document.getElementById('newFarmerPhone')?.value.trim();
+    const type = document.getElementById('newFarmerType')?.value;
+    const exp = document.getElementById('newFarmerExp')?.value;
+
+    if (!name || !village) { showToast('⚠️ Name and Village are required'); return; }
+
+    const label = shop ? `${name} (${shop}) - ${village}` : `${name} - ${village}`;
+    const select = document.getElementById('prodFarmerSelect');
+
+    // Add to dropdown
+    const opt = document.createElement('option');
+    opt.value = label;
+    opt.textContent = label;
+    opt.selected = true;
+    select.insertBefore(opt, select.lastElementChild);
+
+    // Save to localStorage for future use
+    const savedFarmers = JSON.parse(localStorage.getItem('agri_farmers') || '[]');
+    savedFarmers.push({ name, shop, village, phone, type, exp, label });
+    localStorage.setItem('agri_farmers', JSON.stringify(savedFarmers));
+
+    // Also add to farmersData for the Farmers table
+    farmersData.unshift({
+        id: Date.now(), name,
+        farm: shop || name + "'s Farm",
+        location: village, phone: phone || 'N/A',
+        products: 0, rating: '4.0', status: 'Verified'
+    });
+    renderFarmers(farmersData);
+
+    // Hide new farmer fields
+    document.getElementById('newFarmerFields').style.display = 'none';
+    showToast('✅ Farmer added: ' + label);
+}
+
+function saveModal() {
+    if (currentModal === 'product') {
+        const name = document.getElementById('prodName')?.value.trim();
+        const price = document.getElementById('prodPrice')?.value.trim();
+        const category = document.getElementById('prodCategory')?.value.trim();
+        const stock = document.getElementById('prodStock')?.value.trim();
+        const img = document.getElementById('prodImg')?.value.trim();
+        const unit = document.getElementById('prodUnit')?.value.trim() || 'kg';
+
+        if (!name || !price || !category) {
+            showToast('⚠️ Please fill Name, Price and Category');
+            return;
+        }
+
+        const newProduct = {
+            id: Date.now(),
+            name,
+            price: '₹' + price,
+            category,
+            stock: parseInt(stock) || 0,
+            img: img || 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=400&q=60',
+            unit,
+            status: parseInt(stock) === 0 ? 'Out of Stock' : parseInt(stock) < 15 ? 'Low Stock' : 'Active'
+        };
+
+        productsData.unshift(newProduct);
+        renderProductsPaged(productsData, 1);
+
+        // Also save to localStorage so index.html can use it
+        const saved = JSON.parse(localStorage.getItem('agri_custom_products') || '[]');
+        saved.unshift({
+            id: newProduct.id,
+            name, price: parseInt(price),
+            unit, category,
+            img: newProduct.img,
+            quantity: parseInt(stock) || 0,
+            isOrganic: false, isVerified: false,
+            rating: 4.0, discountPercent: 0,
+            lastWeekPrice: parseInt(price),
+            farmerName: document.getElementById('prodFarmerSelect')?.value || 'AgriFresh',
+            location: 'Local Farm',
+            deliveryOption: 'Delivery',
+            distanceToUser: 5,
+            harvestDate: new Date().toISOString().split('T')[0],
+            isFreshToday: true
+        });
+        localStorage.setItem('agri_custom_products', JSON.stringify(saved));
+
+        closeModal();
+        showToast('✅ Product added successfully!');
+        return;
+    }
+
+    if (currentModal === 'category') {
+        const name = document.getElementById('catName')?.value.trim();
+        const emoji = document.getElementById('catEmoji')?.value.trim() || '🌿';
+        const desc = document.getElementById('catDesc')?.value.trim() || '';
+        if (!name) { showToast('⚠️ Please enter a Category Name'); return; }
+        const count = productsData.filter(p => p.category.toLowerCase() === name.toLowerCase()).length;
+
+        if (window._editCategoryIdx !== undefined) {
+            // Edit existing
+            const idx = window._editCategoryIdx;
+            categoriesData[idx].name = name;
+            categoriesData[idx].icon = emoji;
+            categoriesData[idx].desc = desc;
+            categoriesData[idx].count = count;
+            window._editCategoryIdx = undefined;
+            renderCategories();
+            closeModal();
+            showToast('✅ Category updated: ' + name);
+        } else {
+            // Add new
+            const colors = ['#e8f5e9','#fff3e0','#eff6ff','#fdf4ff','#fff8f0','#f0fdf4'];
+            const iconColors = ['#2e7d32','#e65100','#1d4ed8','#7c3aed','#f97316','#16a34a'];
+            const idx = categoriesData.length % colors.length;
+            categoriesData.push({ name, icon: emoji, desc, count, color: colors[idx], iconColor: iconColors[idx] });
+            renderCategories();
+            closeModal();
+            showToast('✅ Category added: ' + name);
+        }
+        return;
+    }
+
+    closeModal();
+    showToast('✅ Saved successfully!');
+}
+
+function deleteItem(type, id) {
+    if (confirm(`Delete this ${type}?`)) {
+        showToast(`🗑️ ${type.charAt(0).toUpperCase()+type.slice(1)} deleted`);
+    }
+}
+
+function deleteCategory(idx) {
+    if (confirm(`Delete "${categoriesData[idx].name}"?`)) {
+        categoriesData.splice(idx, 1);
+        renderCategories();
+        showToast('🗑️ Category deleted');
+    }
+}
+
+function editCategory(idx) {
+    const c = categoriesData[idx];
+    currentModal = 'category';
+    document.getElementById('modalTitle').textContent = 'Edit Category';
+    document.getElementById('modalBody').innerHTML = `
+        <div class="form-group"><label>Category Name</label><input type="text" id="catName" value="${c.name}" placeholder="e.g. Dairy Products"></div>
+        <div class="form-group"><label>Emoji Icon</label><input type="text" id="catEmoji" value="${c.icon}" placeholder="e.g. 🥛" style="font-size:1.2rem;"></div>
+        <div class="form-group"><label>Description</label><input type="text" id="catDesc" value="${c.desc || ''}" placeholder="Brief description"></div>
+    `;
+    document.getElementById('modalOverlay').classList.add('show');
+    // Override save to update instead of add
+    window._editCategoryIdx = idx;
+}
+
+function updateOrderStatus(id, status) {
+    showToast(`Order ${id} → ${status}`);
+}
+
+function saveAdminCredentials() {
+    const pwd = document.getElementById('adminPwd').value;
+    const confirm = document.getElementById('adminPwdConfirm').value;
+    if (pwd && pwd !== confirm) { showToast('⚠️ Passwords do not match!'); return; }
+    showToast('✅ Admin credentials saved!');
+}
+
+function testConnection() {
+    const url = document.getElementById('apiUrl').value;
+    showToast('🔗 Testing connection to ' + url + '...');
+    fetch(url).then(() => showToast('✅ Connection successful!')).catch(() => showToast('❌ Cannot connect to server'));
+}
+
+// --- Toast ---
+function showToast(msg) {
+    const toast = document.getElementById('toast');
+    document.getElementById('toastMsg').textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 3000);
+}
+
+// Close modal on overlay click
+document.getElementById('modalOverlay').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+});
+</script>
+</body>
+</html>

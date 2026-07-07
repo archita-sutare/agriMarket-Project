@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgriFresh Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #2e7d32;
+            --primary-light: #4caf50;
+            --primary-dark: #1b5e20;
+            --primary-pale: #e8f5e9;
+            --accent: #fdd835;
+            --accent-dark: #f9a825;
+            --bg: #f0f4f0;
+            --surface: #ffffff;
+            --surface2: #f7faf7;
+            --text: #1a2e1a;
+            --text2: #4a6741;
+            --text3: #8aab87;
+            --border: #d4e8d4;
+            --danger: #e53e3e;
+            --warning: #f6ad55;
+            --info: #3182ce;
+            --radius: 16px;
+            --radius-sm: 10px;
+            --shadow: 0 2px 12px rgba(46,125,50,0.08);
+            --shadow-md: 0 8px 32px rgba(46,125,50,0.12);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* Layout */
+        .dashboard-layout { display: flex; min-height: 100vh; }
+
+        /* Sidebar */
+        .dash-sidebar {
+            width: 240px;
+            background: var(--primary-dark);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0; left: 0; bottom: 0;
+            z-index: 100;
+            transition: width 0.3s ease;
+        }
+
+        .dash-logo {
+            padding: 24px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .dash-logo-icon {
+            width: 38px; height: 38px;
+            background: var(--primary-light);
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.2rem; color: white;
+        }
+
+        .dash-logo-text {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 800;
+            font-size: 1.1rem;
+            color: white;
+        }
+
+        .dash-logo-text span { color: var(--accent); }
+
+        .dash-nav { flex: 1; padding: 16px 12px; overflow-y: auto; }
+
+        .nav-section-label {
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: rgba(255,255,255,0.4);
+            padding: 12px 10px 6px;
+        }
+
+        .dash-nav-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 14px;
+            border-radius: var(--radius-sm);
+            color: rgba(255,255,255,0.7);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: 2px;
+        }
+
+        .dash-nav-item i { font-size: 1.1rem; width: 20px; }
+        .dash-nav-item:hover { background: rgba(255,255,255,0.1); color: white; }
+        .dash-nav-item.active { background: var(--primary-light); color: white; }
+
+        .dash-nav-item .badge {
+            margin-left: auto;
+            background: var(--accent);
+            color: var(--primary-dark);
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 20px;
+        }
+
+        .dash-sidebar-footer {
+            padding: 16px 12px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .dash-user-card {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: var(--radius-sm);
+            background: rgba(255,255,255,0.08);
+        }
+
+        .dash-user-avatar {
+            width: 34px; height: 34px;
+            border-radius: 50%;
+            background: var(--primary-light);
+            display: flex; align-items: center; justify-content: center;
+            color: white; font-size: 1rem;
+        }
+
+        .dash-user-name { font-size: 0.85rem; font-weight: 600; color: white; }
+        .dash-user-role { font-size: 0.72rem; color: rgba(255,255,255,0.5); }
+
+        /* Main Content */
+        .dash-main {
+            margin-left: 240px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Top Bar */
+        .dash-topbar {
+            background: var(--surface);
+            padding: 16px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            position: sticky; top: 0; z-index: 50;
+            box-shadow: var(--shadow);
+        }
+
+        .dash-topbar-left h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .dash-topbar-left p { font-size: 0.82rem; color: var(--text3); margin-top: 2px; }
+
+        .dash-topbar-right { display: flex; align-items: center; gap: 12px; }
+
+        .dash-date-badge {
+            background: var(--primary-pale);
+            color: var(--primary);
+            padding: 7px 14px;
+            border-radius: 20px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .dash-btn {
+            padding: 8px 18px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: background 0.2s;
+        }
+
+        .dash-btn:hover { background: var(--primary-dark); }
+
+        .notif-btn {
+            width: 38px; height: 38px;
+            border-radius: 50%;
+            border: 1.5px solid var(--border);
+            background: white;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; position: relative;
+            font-size: 1.1rem; color: var(--text2);
+        }
+
+        .notif-dot {
+            width: 8px; height: 8px;
+            background: var(--danger);
+            border-radius: 50%;
+            position: absolute; top: 6px; right: 6px;
+            border: 2px solid white;
+        }
+
+        /* Page Content */
+        .dash-content { padding: 24px 28px; flex: 1; }
+
+        /* Stat Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            border-radius: var(--radius) var(--radius) 0 0;
+        }
+
+        .stat-card.green::before { background: linear-gradient(90deg, var(--primary), var(--primary-light)); }
+        .stat-card.yellow::before { background: linear-gradient(90deg, var(--accent-dark), var(--accent)); }
+        .stat-card.blue::before { background: linear-gradient(90deg, #2563eb, #60a5fa); }
+        .stat-card.red::before { background: linear-gradient(90deg, #dc2626, #f87171); }
+
+        .stat-icon {
+            width: 44px; height: 44px;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.3rem;
+            margin-bottom: 14px;
+        }
+
+        .stat-card.green .stat-icon { background: var(--primary-pale); color: var(--primary); }
+        .stat-card.yellow .stat-icon { background: #fffde7; color: var(--accent-dark); }
+        .stat-card.blue .stat-icon { background: #eff6ff; color: #2563eb; }
+        .stat-card.red .stat-icon { background: #fff5f5; color: var(--danger); }
+
+        .stat-value {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.7rem;
+            font-weight: 800;
+            color: var(--text);
+            line-height: 1;
+            margin-bottom: 4px;
+        }
+
+        .stat-label { font-size: 0.82rem; color: var(--text3); font-weight: 500; margin-bottom: 10px; }
+
+        .stat-change {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 20px;
+        }
+
+        .stat-change.up { background: #e8f5e9; color: var(--primary); }
+        .stat-change.down { background: #fff5f5; color: var(--danger); }
+
+        /* Charts Row */
+        .charts-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .chart-card {
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 22px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+        }
+
+        .chart-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .chart-card-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .chart-card-sub { font-size: 0.78rem; color: var(--text3); margin-top: 2px; }
+
+        .chart-filter {
+            display: flex;
+            gap: 4px;
+            background: var(--bg);
+            padding: 4px;
+            border-radius: 8px;
+        }
+
+        .chart-filter-btn {
+            padding: 5px 12px;
+            border: none;
+            background: none;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--text3);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .chart-filter-btn.active { background: white; color: var(--primary); box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+
+        /* Bottom Row */
+        .bottom-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        /* Orders Table */
+        .table-card {
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 22px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+        }
+
+        .table-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .view-all-btn {
+            font-size: 0.8rem;
+            color: var(--primary);
+            font-weight: 600;
+            cursor: pointer;
+            background: none;
+            border: none;
+            display: flex; align-items: center; gap: 4px;
+        }
+
+        .orders-table { width: 100%; border-collapse: collapse; }
+
+        .orders-table th {
+            text-align: left;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text3);
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .orders-table td {
+            padding: 12px 10px;
+            font-size: 0.85rem;
+            border-bottom: 1px solid var(--border);
+            color: var(--text);
+        }
+
+        .orders-table tr:last-child td { border-bottom: none; }
+        .orders-table tr:hover td { background: var(--surface2); }
+
+        .order-id-cell { font-weight: 700; color: var(--primary); }
+
+        .status-pill {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            font-weight: 700;
+        }
+
+        .pill-delivered { background: #e8f5e9; color: var(--primary); }
+        .pill-processing { background: #fffde7; color: #b45309; }
+        .pill-delivery { background: #eff6ff; color: #1d4ed8; }
+        .pill-cancelled { background: #fff5f5; color: var(--danger); }
+
+        /* Top Products */
+        .product-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .product-item:last-child { border-bottom: none; }
+
+        .product-rank {
+            width: 24px; height: 24px;
+            border-radius: 6px;
+            background: var(--primary-pale);
+            color: var(--primary);
+            font-size: 0.75rem;
+            font-weight: 800;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .product-rank.gold { background: #fffde7; color: var(--accent-dark); }
+        .product-rank.silver { background: #f5f5f5; color: #757575; }
+        .product-rank.bronze { background: #fbe9e7; color: #bf360c; }
+
+        .product-info { flex: 1; }
+        .product-name { font-size: 0.85rem; font-weight: 600; color: var(--text); }
+        .product-category { font-size: 0.75rem; color: var(--text3); }
+
+        .product-bar-wrap { width: 70px; }
+
+        .product-bar-bg {
+            height: 5px;
+            background: var(--border);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 3px;
+        }
+
+        .product-bar { height: 100%; background: var(--primary-light); border-radius: 3px; transition: width 1s ease; }
+        .product-sales { font-size: 0.72rem; color: var(--text3); font-weight: 600; text-align: right; }
+
+        /* Customer Analytics */
+        .analytics-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .analytics-item:last-child { border-bottom: none; }
+        .analytics-label { font-size: 0.85rem; color: var(--text2); font-weight: 500; display: flex; align-items: center; gap: 8px; }
+        .analytics-label i { color: var(--primary); }
+        .analytics-value { font-family: 'Outfit', sans-serif; font-size: 1rem; font-weight: 700; color: var(--text); }
+        .analytics-change { font-size: 0.75rem; font-weight: 600; }
+        .analytics-change.up { color: var(--primary); }
+        .analytics-change.down { color: var(--danger); }
+
+        /* Inventory */
+        .inventory-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .inventory-item:last-child { border-bottom: none; }
+
+        .inventory-dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .inventory-info { flex: 1; }
+        .inventory-name { font-size: 0.85rem; font-weight: 600; color: var(--text); }
+        .inventory-stock { font-size: 0.75rem; color: var(--text3); }
+
+        .inventory-progress-bg {
+            width: 80px;
+            height: 6px;
+            background: var(--border);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .inventory-progress { height: 100%; border-radius: 3px; transition: width 1s ease; }
+        .inv-good { background: var(--primary-light); }
+        .inv-low { background: var(--warning); }
+        .inv-critical { background: var(--danger); }
+
+        .inventory-qty {
+            font-size: 0.8rem;
+            font-weight: 700;
+            min-width: 40px;
+            text-align: right;
+        }
+
+        /* Back Button */
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 18px;
+            background: white;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text2);
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .back-btn:hover { background: var(--primary-pale); border-color: var(--primary); color: var(--primary); }
+
+        /* Responsive */
+        @media (max-width: 1100px) {
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .charts-row { grid-template-columns: 1fr; }
+            .bottom-row { grid-template-columns: 1fr 1fr; }
+        }
+
+        @media (max-width: 768px) {
+            .dash-sidebar { width: 60px; }
+            .dash-logo-text, .dash-nav-item span, .nav-section-label, .dash-user-name, .dash-user-role { display: none; }
+            .dash-main { margin-left: 60px; }
+            .dash-nav-item { justify-content: center; padding: 12px; }
+            .dash-nav-item .badge { display: none; }
+            .stats-grid { grid-template-columns: 1fr 1fr; }
+            .bottom-row { grid-template-columns: 1fr; }
+            .dash-content { padding: 16px; }
+        }
+
+        /* Notifications */
+        .notif-btn { cursor: pointer; position: relative; }
+        .notif-dropdown { position: absolute; top: 58px; right: 80px; width: 300px; background: white; border-radius: 14px; box-shadow: 0 8px 32px rgba(0,0,0,0.15); border: 1.5px solid var(--border); z-index: 300; overflow: hidden; }
+        .notif-header { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 0.9rem; }
+        .notif-item { display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 0.85rem; cursor: pointer; transition: background 0.2s; }
+        .notif-item:hover { background: var(--surface2); }
+        .notif-item:last-child { border-bottom: none; }
+        .notif-item i { font-size: 1.2rem; flex-shrink: 0; margin-top: 2px; }
+        .notif-title { font-weight: 600; color: var(--text); }
+        .notif-time { font-size: 0.72rem; color: var(--text3); margin-top: 2px; }
+
+        /* Status Pills */
+        .status-pill { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 700; }
+        .pill-delivered { background: #e8f5e9; color: #2e7d32; }
+        .pill-processing { background: #fffde7; color: #b45309; }
+        .pill-delivery { background: #eff6ff; color: #1d4ed8; }
+        .pill-cancelled { background: #fff5f5; color: #e53e3e; }
+
+        /* Animations */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .stat-card { animation: fadeInUp 0.4s ease both; }
+        .stat-card:nth-child(1) { animation-delay: 0.05s; }
+        .stat-card:nth-child(2) { animation-delay: 0.1s; }
+        .stat-card:nth-child(3) { animation-delay: 0.15s; }
+        .stat-card:nth-child(4) { animation-delay: 0.2s; }
+        .chart-card, .table-card { animation: fadeInUp 0.5s ease 0.25s both; }
+    </style>
+</head>
+<body>
+<div class="dashboard-layout">
+
+    <!-- Sidebar -->
+    <aside class="dash-sidebar">
+        <div class="dash-logo">
+            <div class="dash-logo-icon"><i class="ri-leaf-fill"></i></div>
+            <div class="dash-logo-text">Agri<span>Fresh</span></div>
+        </div>
+        <nav class="dash-nav">
+            <div class="nav-section-label">Main</div>
+            <a class="dash-nav-item active" onclick="showSection('overview')"><i class="ri-dashboard-line"></i><span>Dashboard</span></a>
+            <a class="dash-nav-item" href="index.html"><i class="ri-store-2-line"></i><span>Marketplace</span></a>
+            <div class="nav-section-label">Orders</div>
+            <a class="dash-nav-item" onclick="showSection('orders')"><i class="ri-file-list-3-line"></i><span>All Orders</span><span class="badge">12</span></a>
+            <a class="dash-nav-item" onclick="showSection('deliveries')"><i class="ri-truck-line"></i><span>Deliveries</span></a>
+            <a class="dash-nav-item" onclick="showSection('refunds')"><i class="ri-refund-2-line"></i><span>Refunds</span></a>
+            <div class="nav-section-label">Analytics</div>
+            <a class="dash-nav-item" onclick="showSection('sales')"><i class="ri-bar-chart-2-line"></i><span>Sales</span></a>
+            <a class="dash-nav-item" onclick="showSection('customers')"><i class="ri-user-3-line"></i><span>Customers</span></a>
+            <a class="dash-nav-item" onclick="showSection('inventory')"><i class="ri-seedling-line"></i><span>Inventory</span></a>
+            <div class="nav-section-label">Settings</div>
+            <a class="dash-nav-item" onclick="showSection('settings')"><i class="ri-settings-3-line"></i><span>Settings</span></a>
+        </nav>
+        <div class="dash-sidebar-footer">
+            <div class="dash-user-card">
+                <div class="dash-user-avatar"><i class="ri-user-line"></i></div>
+                <div>
+                    <div class="dash-user-name" id="dashUserName">Admin</div>
+                    <div class="dash-user-role">Farm Manager</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="dash-main">
+        <!-- Top Bar -->
+        <div class="dash-topbar">
+            <div class="dash-topbar-left">
+                <h1>Farm Dashboard</h1>
+                <p>Welcome back! Here's what's happening today.</p>
+            </div>
+            <div class="dash-topbar-right">
+                <div class="dash-date-badge"><i class="ri-calendar-line"></i><span id="todayDate"></span></div>
+                <div class="notif-btn" onclick="toggleNotifications()" id="notifBtn"><i class="ri-notification-3-line"></i><div class="notif-dot" id="notifDot"></div></div>
+                <!-- Notification Dropdown -->
+                <div id="notifDropdown" class="notif-dropdown" style="display:none;">
+                    <div class="notif-header">
+                        <span>Notifications</span>
+                        <button onclick="clearNotifications()" style="background:none;border:none;font-size:0.75rem;color:var(--primary);cursor:pointer;font-weight:600;">Clear all</button>
+                    </div>
+                    <div class="notif-item"><i class="ri-shopping-bag-line" style="color:var(--primary)"></i><div><div class="notif-title">New order #ORD-1043</div><div class="notif-time">2 min ago</div></div></div>
+                    <div class="notif-item"><i class="ri-alert-line" style="color:var(--warning)"></i><div><div class="notif-title">Dragon Fruit low stock!</div><div class="notif-time">15 min ago</div></div></div>
+                    <div class="notif-item"><i class="ri-user-add-line" style="color:var(--info)"></i><div><div class="notif-title">New customer registered</div><div class="notif-time">1 hour ago</div></div></div>
+                    <div class="notif-item"><i class="ri-refund-2-line" style="color:var(--danger)"></i><div><div class="notif-title">Refund request #ORD-1038</div><div class="notif-time">3 hours ago</div></div></div>
+                    <div class="notif-item"><i class="ri-star-line" style="color:var(--accent-dark)"></i><div><div class="notif-title">New 5★ review received</div><div class="notif-time">5 hours ago</div></div></div>
+                </div>
+                <a href="index.html" class="back-btn"><i class="ri-arrow-left-line"></i> Back to Store</a>
+                <button class="dash-btn" onclick="exportReport()"><i class="ri-download-line"></i> Export</button>
+            </div>
+        </div>
+
+        <!-- Content -->
+        <div class="dash-content">
+
+            <!-- Stats Grid -->
+            <div class="stats-grid">
+                <div class="stat-card green">
+                    <div class="stat-icon"><i class="ri-money-rupee-circle-line"></i></div>
+                    <div class="stat-value" id="statRevenue">₹0</div>
+                    <div class="stat-label">Total Revenue</div>
+                    <span class="stat-change up"><i class="ri-arrow-up-line"></i> +18.4% this month</span>
+                </div>
+                <div class="stat-card yellow">
+                    <div class="stat-icon"><i class="ri-shopping-bag-3-line"></i></div>
+                    <div class="stat-value" id="statOrders">0</div>
+                    <div class="stat-label">Total Orders</div>
+                    <span class="stat-change up"><i class="ri-arrow-up-line"></i> +12.1% this week</span>
+                </div>
+                <div class="stat-card blue">
+                    <div class="stat-icon"><i class="ri-user-3-line"></i></div>
+                    <div class="stat-value" id="statCustomers">0</div>
+                    <div class="stat-label">Customers</div>
+                    <span class="stat-change up"><i class="ri-arrow-up-line"></i> +8.6% this month</span>
+                </div>
+                <div class="stat-card red">
+                    <div class="stat-icon"><i class="ri-seedling-line"></i></div>
+                    <div class="stat-value" id="statProducts">48</div>
+                    <div class="stat-label">Active Products</div>
+                    <span class="stat-change down"><i class="ri-arrow-down-line"></i> 3 low stock</span>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="charts-row">
+                <!-- Sales Chart -->
+                <div class="chart-card">
+                    <div class="chart-card-header">
+                        <div>
+                            <div class="chart-card-title">Sales Overview</div>
+                            <div class="chart-card-sub">Revenue trend over time</div>
+                        </div>
+                        <div class="chart-filter">
+                            <button class="chart-filter-btn active" onclick="updateChart('week', this)">Week</button>
+                            <button class="chart-filter-btn" onclick="updateChart('month', this)">Month</button>
+                            <button class="chart-filter-btn" onclick="updateChart('year', this)">Year</button>
+                        </div>
+                    </div>
+                    <canvas id="salesChart" height="120"></canvas>
+                </div>
+
+                <!-- Donut Chart -->
+                <div class="chart-card">
+                    <div class="chart-card-header">
+                        <div>
+                            <div class="chart-card-title">Sales by Category</div>
+                            <div class="chart-card-sub">Product breakdown</div>
+                        </div>
+                    </div>
+                    <canvas id="categoryChart" height="160"></canvas>
+                    <div id="categoryLegend" style="margin-top:14px; display:flex; flex-wrap:wrap; gap:8px;"></div>
+                </div>
+            </div>
+
+            <!-- Bottom Row -->
+            <div class="bottom-row">
+
+                <!-- Recent Orders -->
+                <div class="table-card">
+                    <div class="table-card-header">
+                        <div>
+                            <div class="chart-card-title">Recent Orders</div>
+                            <div class="chart-card-sub">Latest customer orders</div>
+                        </div>
+                        <button class="view-all-btn"><i class="ri-arrow-right-line"></i> View All</button>
+                    </div>
+                    <table class="orders-table">
+                        <thead>
+                            <tr>
+                                <th>Order ID</th>
+                                <th>Customer</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recentOrdersBody"></tbody>
+                    </table>
+                </div>
+
+                <!-- Top Products -->
+                <div class="table-card">
+                    <div class="table-card-header">
+                        <div>
+                            <div class="chart-card-title">Top Products</div>
+                            <div class="chart-card-sub">Best sellers this month</div>
+                        </div>
+                    </div>
+                    <div id="topProductsList"></div>
+                </div>
+
+                <!-- Right Column -->
+                <div style="display:flex; flex-direction:column; gap:16px;">
+
+                    <!-- Customer Analytics -->
+                    <div class="table-card">
+                        <div class="chart-card-header" style="margin-bottom:12px;">
+                            <div>
+                                <div class="chart-card-title">Customer Analytics</div>
+                                <div class="chart-card-sub">User insights</div>
+                            </div>
+                        </div>
+                        <div id="customerAnalytics"></div>
+                    </div>
+
+                    <!-- Inventory Status -->
+                    <div class="table-card">
+                        <div class="chart-card-header" style="margin-bottom:12px;">
+                            <div>
+                                <div class="chart-card-title">Inventory Status</div>
+                                <div class="chart-card-sub">Stock levels</div>
+                            </div>
+                        </div>
+                        <div id="inventoryList"></div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </main>
+</div>
+
+<!-- Section Panels (hidden by default, shown when nav clicked) -->
+<div id="sectionOverlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:200;" onclick="closeSection()"></div>
+<div id="sectionPanel" style="display:none; position:fixed; top:0; right:0; bottom:0; width:480px; background:white; z-index:201; box-shadow:-8px 0 32px rgba(0,0,0,0.15); overflow-y:auto; transition:transform 0.3s ease;">
+    <div style="padding:24px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+            <h2 id="sectionTitle" style="font-family:Outfit,sans-serif; font-size:1.3rem; font-weight:700;"></h2>
+            <button onclick="closeSection()" style="background:none;border:none;font-size:1.5rem;cursor:pointer;color:#666;">&times;</button>
+        </div>
+        <div id="sectionContent"></div>
+    </div>
+</div>
+
+<script>
+// --- Section Content Generator ---
+function getSectionHTML(section) {
+    if (section === 'orders') {
+        return '<div style="margin-bottom:16px;"><input type="text" placeholder="Search orders..." style="width:100%;padding:10px 14px;border:1.5px solid #d4e8d4;border-radius:10px;font-size:0.9rem;"></div>' +
+        [
+            { id:'#ORD-1043', customer:'Kavita M.', amount:'₹220', status:'Order Placed', pill:'pill-processing', date:'Just now' },
+            { id:'#ORD-1042', customer:'Priya S.', amount:'₹340', status:'Delivered', pill:'pill-delivered', date:'Today, 10:30am' },
+            { id:'#ORD-1041', customer:'Rahul M.', amount:'₹180', status:'Processing', pill:'pill-processing', date:'Today, 9:15am' },
+            { id:'#ORD-1040', customer:'Anita K.', amount:'₹520', status:'Out for Delivery', pill:'pill-delivery', date:'Today, 8:00am' },
+            { id:'#ORD-1039', customer:'Suresh P.', amount:'₹90', status:'Delivered', pill:'pill-delivered', date:'Yesterday' },
+            { id:'#ORD-1038', customer:'Meena R.', amount:'₹410', status:'Cancelled', pill:'pill-cancelled', date:'Yesterday' },
+        ].map(function(o) {
+            return '<div style="border:1.5px solid #d4e8d4;border-radius:12px;padding:14px;margin-bottom:10px;">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+                '<span style="font-weight:700;color:#2e7d32;">' + o.id + '</span>' +
+                '<span class="status-pill ' + o.pill + '">' + o.status + '</span></div>' +
+                '<div style="font-size:0.85rem;color:#4a6741;">👤 ' + o.customer + '</div>' +
+                '<div style="display:flex;justify-content:space-between;margin-top:6px;">' +
+                '<span style="font-size:0.78rem;color:#8aab87;">' + o.date + '</span>' +
+                '<span style="font-weight:700;color:#1b5e20;">' + o.amount + '</span></div></div>';
+        }).join('');
+    }
+    if (section === 'deliveries') {
+        return [
+            { id:'#ORD-1040', address:'Navi Mumbai, 400708', driver:'Ravi K.', eta:'30 min', status:'On the way' },
+            { id:'#ORD-1041', address:'Pune, 411001', driver:'Ajay S.', eta:'1.5 hr', status:'Picked up' },
+            { id:'#ORD-1042', address:'Mumbai, 400001', driver:'Vijay N.', eta:'Delivered', status:'Delivered' },
+        ].map(function(d) {
+            return '<div style="border:1.5px solid #d4e8d4;border-radius:12px;padding:16px;margin-bottom:12px;">' +
+                '<div style="display:flex;justify-content:space-between;margin-bottom:10px;">' +
+                '<span style="font-weight:700;color:#2e7d32;">' + d.id + '</span>' +
+                '<span style="background:#e8f5e9;color:#2e7d32;padding:3px 10px;border-radius:20px;font-size:0.75rem;font-weight:700;">' + d.status + '</span></div>' +
+                '<div style="font-size:0.85rem;margin-bottom:6px;">📍 ' + d.address + '</div>' +
+                '<div style="font-size:0.85rem;margin-bottom:6px;">👤 Driver: ' + d.driver + '</div>' +
+                '<div style="font-size:0.85rem;">⏱ ETA: <strong>' + d.eta + '</strong></div></div>';
+        }).join('');
+    }
+    if (section === 'refunds') {
+        var refunds = [
+            { id:'#ORD-1038', customer:'Meena R.', amount:'₹410', reason:'Wrong item delivered', status:'Pending', date:'13 Mar 2026', type:'Wrong Item' },
+            { id:'#ORD-1031', customer:'Amit T.',  amount:'₹150', reason:'Item damaged in transit', status:'Approved', date:'10 Mar 2026', type:'Damaged' },
+            { id:'#ORD-1025', customer:'Sonal P.', amount:'₹280', reason:'Late delivery', status:'Rejected', date:'07 Mar 2026', type:'Late Delivery' },
+            { id:'#ORD-1019', customer:'Nitin K.', amount:'₹160', reason:'Received wrong quantity', status:'Pending', date:'04 Mar 2026', type:'Wrong Item' },
+            { id:'#ORD-1012', customer:'Divya M.', amount:'₹310', reason:'Product quality issue', status:'Pending', date:'02 Mar 2026', type:'Quality' },
+        ];
+        var total = refunds.length;
+        var pending = refunds.filter(function(r){ return r.status==='Pending'; }).length;
+        var approved = refunds.filter(function(r){ return r.status==='Approved'; }).length;
+        var rejected = refunds.filter(function(r){ return r.status==='Rejected'; }).length;
+        var totalAmt = '₹1,310';
+
+        var stats = '<div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-bottom:16px;">' +
+            '<div style="background:#fffde7;border-radius:12px;padding:12px;text-align:center;">' +
+                '<div style="font-size:1.4rem;font-weight:800;font-family:Outfit,sans-serif;color:#b45309;">' + pending + '</div>' +
+                '<div style="font-size:0.72rem;color:#b45309;font-weight:700;">Pending</div></div>' +
+            '<div style="background:#e8f5e9;border-radius:12px;padding:12px;text-align:center;">' +
+                '<div style="font-size:1.4rem;font-weight:800;font-family:Outfit,sans-serif;color:#2e7d32;">' + approved + '</div>' +
+                '<div style="font-size:0.72rem;color:#2e7d32;font-weight:700;">Approved</div></div>' +
+            '<div style="background:#fff5f5;border-radius:12px;padding:12px;text-align:center;">' +
+                '<div style="font-size:1.4rem;font-weight:800;font-family:Outfit,sans-serif;color:#e53e3e;">' + rejected + '</div>' +
+                '<div style="font-size:0.72rem;color:#e53e3e;font-weight:700;">Rejected</div></div>' +
+            '<div style="background:#eff6ff;border-radius:12px;padding:12px;text-align:center;">' +
+                '<div style="font-size:1.1rem;font-weight:800;font-family:Outfit,sans-serif;color:#1d4ed8;">' + totalAmt + '</div>' +
+                '<div style="font-size:0.72rem;color:#1d4ed8;font-weight:700;">Total Pending</div></div>' +
+            '</div>';
+
+        var cards = refunds.map(function(r) {
+            var statusBg = r.status==='Approved' ? '#e8f5e9' : r.status==='Rejected' ? '#fff5f5' : '#fffde7';
+            var statusColor = r.status==='Approved' ? '#2e7d32' : r.status==='Rejected' ? '#e53e3e' : '#b45309';
+            var statusIcon = r.status==='Approved' ? '✅' : r.status==='Rejected' ? '❌' : '⏳';
+            var typeColor = r.type==='Damaged' ? '#e53e3e' : r.type==='Late Delivery' ? '#3182ce' : r.type==='Quality' ? '#7c3aed' : '#b45309';
+            var typeBg = r.type==='Damaged' ? '#fff5f5' : r.type==='Late Delivery' ? '#eff6ff' : r.type==='Quality' ? '#f3e8ff' : '#fffde7';
+
+            var btns = r.status === 'Pending' ?
+                '<div style="display:flex;gap:8px;margin-top:12px;">' +
+                '<button onclick="handleRefund(this,\'approve\')" style="flex:1;padding:8px;background:#2e7d32;color:white;border:none;border-radius:8px;font-size:0.82rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;"><i class=\"ri-check-line\"></i> Approve</button>' +
+                '<button onclick="handleRefund(this,\'reject\')" style="flex:1;padding:8px;background:white;color:#e53e3e;border:1.5px solid #fed7d7;border-radius:8px;font-size:0.82rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;"><i class=\"ri-close-line\"></i> Reject</button></div>' : 
+                '<div style="margin-top:10px;padding:7px 12px;background:' + statusBg + ';border-radius:8px;font-size:0.78rem;font-weight:600;color:' + statusColor + ';text-align:center;">' + statusIcon + ' This request has been ' + r.status.toLowerCase() + '</div>';
+
+            return '<div style="border:1.5px solid #d4e8d4;border-radius:14px;padding:16px;margin-bottom:12px;background:white;transition:box-shadow 0.2s;" onmouseover="this.style.boxShadow=\'0 4px 16px rgba(46,125,50,0.12)\'" onmouseout="this.style.boxShadow=\'none\'">' +
+                '<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">' +
+                    '<div>' +
+                        '<div style="font-weight:800;color:#2e7d32;font-size:0.95rem;">' + r.id + '</div>' +
+                        '<div style="font-size:0.72rem;color:#8aab87;margin-top:2px;"><i class="ri-calendar-line"></i> ' + r.date + '</div>' +
+                    '</div>' +
+                    '<span style="background:' + statusBg + ';color:' + statusColor + ';padding:4px 10px;border-radius:20px;font-size:0.72rem;font-weight:700;">' + statusIcon + ' ' + r.status + '</span>' +
+                '</div>' +
+                '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">' +
+                    '<div style="width:34px;height:34px;border-radius:50%;background:#e8f5e9;display:flex;align-items:center;justify-content:center;font-weight:800;color:#2e7d32;font-size:0.9rem;flex-shrink:0;">' + r.customer.charAt(0) + '</div>' +
+                    '<div>' +
+                        '<div style="font-weight:700;font-size:0.88rem;">' + r.customer + '</div>' +
+                        '<div style="font-size:0.82rem;color:#4a6741;">Refund Amount: <strong style="color:#e53e3e;">' + r.amount + '</strong></div>' +
+                    '</div>' +
+                '</div>' +
+                '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">' +
+                    '<span style="background:' + typeBg + ';color:' + typeColor + ';padding:2px 8px;border-radius:6px;font-size:0.72rem;font-weight:700;">' + r.type + '</span>' +
+                    '<span style="font-size:0.82rem;color:#4a6741;">' + r.reason + '</span>' +
+                '</div>' +
+                btns + '</div>';
+        }).join('');
+
+        return stats + cards;
+    }
+    if (section === 'sales') {
+        var periods = [
+            { label:'Today', value:'₹3,240', change:'+12%' },
+            { label:'This Week', value:'₹18,450', change:'+8%' },
+            { label:'This Month', value:'₹64,200', change:'+18%' },
+            { label:'This Year', value:'₹7,24,850', change:'+24%' },
+        ];
+        var cats = [
+            { cat:'Seasonal Fruits', pct:35, rev:'₹22,470' },
+            { cat:'Vegetables', pct:28, rev:'₹17,976' },
+            { cat:'Exotic Fruits', pct:18, rev:'₹11,556' },
+            { cat:'Organic', pct:12, rev:'₹7,704' },
+            { cat:'Herbs', pct:7, rev:'₹4,494' },
+        ];
+        return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">' +
+            periods.map(function(s) {
+                return '<div style="background:#f0f4f0;border-radius:12px;padding:14px;text-align:center;">' +
+                    '<div style="font-size:0.75rem;color:#8aab87;font-weight:600;margin-bottom:4px;">' + s.label + '</div>' +
+                    '<div style="font-family:Outfit,sans-serif;font-size:1.2rem;font-weight:800;color:#1a2e1a;">' + s.value + '</div>' +
+                    '<div style="font-size:0.75rem;color:#2e7d32;font-weight:600;">' + s.change + '</div></div>';
+            }).join('') + '</div>' +
+            '<div style="background:#f0f4f0;border-radius:12px;padding:14px;">' +
+            '<div style="font-weight:700;margin-bottom:12px;font-size:0.9rem;">Top Revenue Categories</div>' +
+            cats.map(function(c) {
+                return '<div style="margin-bottom:10px;">' +
+                    '<div style="display:flex;justify-content:space-between;font-size:0.82rem;margin-bottom:4px;">' +
+                    '<span style="font-weight:600;">' + c.cat + '</span><span style="color:#2e7d32;font-weight:700;">' + c.rev + '</span></div>' +
+                    '<div style="height:6px;background:#d4e8d4;border-radius:3px;"><div style="height:100%;width:' + c.pct + '%;background:#4caf50;border-radius:3px;"></div></div></div>';
+            }).join('') + '</div>';
+    }
+    if (section === 'customers') {
+        var stats = [
+            { label:'Total Customers', value:'89', icon:'👥' },
+            { label:'New This Month', value:'24', icon:'🆕' },
+            { label:'Returning', value:'65', icon:'🔄' },
+            { label:'Avg. Rating', value:'4.7★', icon:'⭐' },
+        ];
+        var custs = [
+            { name:'Priya Sharma', orders:8, spent:'₹2,840', joined:'Jan 2026' },
+            { name:'Rahul Mehta', orders:5, spent:'₹1,650', joined:'Feb 2026' },
+            { name:'Anita Kumar', orders:12, spent:'₹4,120', joined:'Dec 2025' },
+            { name:'Suresh Patil', orders:3, spent:'₹890', joined:'Mar 2026' },
+        ];
+        return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">' +
+            stats.map(function(c) {
+                return '<div style="background:#f0f4f0;border-radius:12px;padding:14px;text-align:center;">' +
+                    '<div style="font-size:1.5rem;margin-bottom:6px;">' + c.icon + '</div>' +
+                    '<div style="font-family:Outfit,sans-serif;font-size:1.2rem;font-weight:800;color:#1a2e1a;">' + c.value + '</div>' +
+                    '<div style="font-size:0.75rem;color:#8aab87;">' + c.label + '</div></div>';
+            }).join('') + '</div>' +
+            '<div style="font-weight:700;margin-bottom:10px;font-size:0.9rem;">Recent Customers</div>' +
+            custs.map(function(c) {
+                return '<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #d4e8d4;">' +
+                    '<div style="width:36px;height:36px;border-radius:50%;background:#e8f5e9;display:flex;align-items:center;justify-content:center;font-weight:700;color:#2e7d32;">' + c.name.charAt(0) + '</div>' +
+                    '<div style="flex:1;"><div style="font-weight:600;font-size:0.88rem;">' + c.name + '</div>' +
+                    '<div style="font-size:0.75rem;color:#8aab87;">' + c.orders + ' orders • Joined ' + c.joined + '</div></div>' +
+                    '<div style="font-weight:700;color:#2e7d32;font-size:0.88rem;">' + c.spent + '</div></div>';
+            }).join('');
+    }
+    if (section === 'inventory') {
+        var items = [
+            { name:'Fresh Tomatoes', stock:50, status:'good', unit:'kg' },
+            { name:'Organic Carrots', stock:30, status:'good', unit:'kg' },
+            { name:'Alphonso Mangoes', stock:20, status:'low', unit:'dozen' },
+            { name:'Baby Spinach', stock:12, status:'low', unit:'kg' },
+            { name:'Kashmiri Apples', stock:80, status:'good', unit:'kg' },
+            { name:'Dragon Fruit', stock:5, status:'critical', unit:'pcs' },
+            { name:'Blueberries', stock:8, status:'low', unit:'box' },
+            { name:'Hydroponic Lettuce', stock:25, status:'good', unit:'head' },
+        ];
+        var colors = { good:'#4caf50', low:'#f6ad55', critical:'#e53e3e' };
+        return '<div style="display:flex;gap:10px;margin-bottom:16px;">' +
+            '<div style="flex:1;background:#e8f5e9;border-radius:10px;padding:12px;text-align:center;"><div style="font-size:1.4rem;font-weight:800;color:#2e7d32;">42</div><div style="font-size:0.75rem;color:#4caf50;font-weight:600;">In Stock</div></div>' +
+            '<div style="flex:1;background:#fffde7;border-radius:10px;padding:12px;text-align:center;"><div style="font-size:1.4rem;font-weight:800;color:#f9a825;">3</div><div style="font-size:0.75rem;color:#f9a825;font-weight:600;">Low Stock</div></div>' +
+            '<div style="flex:1;background:#fff5f5;border-radius:10px;padding:12px;text-align:center;"><div style="font-size:1.4rem;font-weight:800;color:#e53e3e;">1</div><div style="font-size:0.75rem;color:#e53e3e;font-weight:600;">Critical</div></div></div>' +
+            items.map(function(i) {
+                return '<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #d4e8d4;">' +
+                    '<div style="width:10px;height:10px;border-radius:50%;background:' + colors[i.status] + ';flex-shrink:0;"></div>' +
+                    '<div style="flex:1;"><div style="font-size:0.88rem;font-weight:600;">' + i.name + '</div>' +
+                    '<div style="height:5px;background:#d4e8d4;border-radius:3px;margin-top:5px;">' +
+                    '<div style="height:100%;width:' + i.stock + '%;background:' + colors[i.status] + ';border-radius:3px;"></div></div></div>' +
+                    '<div style="font-size:0.82rem;font-weight:700;color:' + colors[i.status] + ';min-width:50px;text-align:right;">' + i.stock + ' ' + i.unit + '</div></div>';
+            }).join('');
+    }
+    if (section === 'settings') {
+        var settings = [
+            { label:'Email Reports', desc:'Receive daily summary via email', checked:true },
+            { label:'Low Stock Alerts', desc:'Alert when stock below 10 units', checked:true },
+            { label:'New Order Notifications', desc:'Notify for every new order', checked:true },
+            { label:'Auto Refresh Data', desc:'Refresh dashboard every 5 minutes', checked:false },
+            { label:'Dark Mode', desc:'Switch dashboard to dark theme', checked:false },
+        ];
+        return '<div style="display:flex;flex-direction:column;gap:12px;">' +
+            settings.map(function(s) {
+                return '<div style="display:flex;justify-content:space-between;align-items:center;padding:14px;background:#f7faf7;border-radius:12px;border:1.5px solid #d4e8d4;">' +
+                    '<div><div style="font-weight:600;font-size:0.9rem;">' + s.label + '</div>' +
+                    '<div style="font-size:0.78rem;color:#8aab87;margin-top:2px;">' + s.desc + '</div></div>' +
+                    '<input type="checkbox"' + (s.checked ? ' checked' : '') + ' style="width:18px;height:18px;accent-color:#4caf50;cursor:pointer;"></div>';
+            }).join('') +
+            '<button onclick="alert(\'Settings saved! ✅\')" style="padding:12px;background:#2e7d32;color:white;border:none;border-radius:10px;font-weight:700;font-size:0.9rem;cursor:pointer;margin-top:4px;">💾 Save Settings</button></div>';
+    }
+    return '';
+}
+
+var sectionTitles = {
+    orders: '📋 All Orders',
+    deliveries: '🚚 Deliveries',
+    refunds: '💰 Refund Requests',
+    sales: '📈 Sales Analytics',
+    customers: '👥 Customer Analytics',
+    inventory: '📦 Inventory Status',
+    settings: '⚙️ Dashboard Settings'
+};
+
+
+function showSection(section) {
+    if (section === 'overview') return;
+    document.getElementById('sectionTitle').textContent = sectionTitles[section] || section;
+    document.getElementById('sectionContent').innerHTML = getSectionHTML(section);
+    document.getElementById('sectionPanel').style.display = 'block';
+    document.getElementById('sectionOverlay').style.display = 'block';
+    document.querySelectorAll('.dash-nav-item').forEach(function(el) { el.classList.remove('active'); });
+    event.currentTarget.classList.add('active');
+}
+
+function closeSection() {
+    document.getElementById('sectionPanel').style.display = 'none';
+    document.getElementById('sectionOverlay').style.display = 'none';
+    document.querySelectorAll('.dash-nav-item').forEach(el => el.classList.remove('active'));
+    document.querySelector('.dash-nav-item').classList.add('active');
+}
+
+// --- Notification Dropdown ---
+function toggleNotifications() {
+    const dropdown = document.getElementById('notifDropdown');
+    dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
+    if (dropdown.style.display === 'block') {
+        document.getElementById('notifDot').style.display = 'none';
+    }
+}
+
+function clearNotifications() {
+    document.getElementById('notifDropdown').innerHTML = '<div class="notif-header"><span>Notifications</span><button onclick="clearNotifications()" style="background:none;border:none;font-size:0.75rem;color:var(--primary);cursor:pointer;font-weight:600;">Clear all</button></div><div style="padding:20px;text-align:center;color:#8aab87;font-size:0.85rem;">No new notifications</div>';
+}
+
+document.addEventListener('click', function(e) {
+    const btn = document.getElementById('notifBtn');
+    const dropdown = document.getElementById('notifDropdown');
+    if (!btn.contains(e.target) && !dropdown.contains(e.target)) {
+        dropdown.style.display = 'none';
+    }
+});
+
+function saveDashSettings() { /* settings auto-saved */ }
+</script>
+
+<script>
+document.getElementById('todayDate').textContent = new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+
+// --- Load user ---
+const user = JSON.parse(localStorage.getItem('user') || '{}');
+if (user.name) document.getElementById('dashUserName').textContent = user.name;
+
+// --- Load stats from localStorage ---
+const orders = JSON.parse(localStorage.getItem('currentUser') || '{}')?.orders || [];
+const totalRevenue = orders.reduce((sum, o) => sum + parseInt((o.total || '₹0').replace(/[^0-9]/g, '') || 0), 0);
+const totalOrders = orders.length;
+
+// Animated counter
+function animateCounter(el, target, prefix = '', suffix = '') {
+    let start = 0;
+    const duration = 1200;
+    const step = target / (duration / 16);
+    const timer = setInterval(() => {
+        start += step;
+        if (start >= target) { start = target; clearInterval(timer); }
+        el.textContent = prefix + Math.floor(start).toLocaleString('en-IN') + suffix;
+    }, 16);
+}
+
+animateCounter(document.getElementById('statRevenue'), totalRevenue || 24850, '₹');
+animateCounter(document.getElementById('statOrders'), totalOrders || 156);
+animateCounter(document.getElementById('statCustomers'), 89);
+
+// --- Sales Chart ---
+const salesData = {
+    week: { labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], data: [3200,4100,2800,5200,4800,6100,5400] },
+    month: { labels: ['Week 1','Week 2','Week 3','Week 4'], data: [18200,22400,19800,26500] },
+    year: { labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], data: [42000,38000,51000,47000,55000,62000,58000,71000,65000,78000,72000,85000] }
+};
+
+let salesChart;
+function buildSalesChart(period) {
+    const ctx = document.getElementById('salesChart').getContext('2d');
+    const d = salesData[period];
+    if (salesChart) salesChart.destroy();
+    salesChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: d.labels,
+            datasets: [{
+                label: 'Revenue (₹)',
+                data: d.data,
+                borderColor: '#2e7d32',
+                backgroundColor: 'rgba(46,125,50,0.08)',
+                borderWidth: 2.5,
+                pointBackgroundColor: '#2e7d32',
+                pointRadius: 4,
+                pointHoverRadius: 6,
+                fill: true,
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { grid: { color: '#e8f5e9' }, ticks: { callback: v => '₹' + (v/1000).toFixed(0) + 'k', font: { size: 11 } } },
+                x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+            }
+        }
+    });
+}
+buildSalesChart('week');
+
+function updateChart(period, btn) {
+    document.querySelectorAll('.chart-filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    buildSalesChart(period);
+}
+
+// --- Category Donut Chart ---
+const catColors = ['#2e7d32','#4caf50','#81c784','#fdd835','#f9a825','#e57373'];
+const catLabels = ['Vegetables','Fruits','Exotics','Organic','Leafy','Herbs'];
+const catData = [35,25,15,12,8,5];
+const ctx2 = document.getElementById('categoryChart').getContext('2d');
+new Chart(ctx2, {
+    type: 'doughnut',
+    data: { labels: catLabels, datasets: [{ data: catData, backgroundColor: catColors, borderWidth: 2, borderColor: '#fff' }] },
+    options: {
+        responsive: true,
+        cutout: '65%',
+        plugins: { legend: { display: false } }
+    }
+});
+const legend = document.getElementById('categoryLegend');
+catLabels.forEach((label, i) => {
+    legend.innerHTML += `<div style="display:flex;align-items:center;gap:5px;font-size:0.75rem;font-weight:600;color:#4a6741;">
+        <span style="width:10px;height:10px;border-radius:50%;background:${catColors[i]};display:inline-block;"></span>${label} ${catData[i]}%
+    </div>`;
+});
+
+// --- Recent Orders ---
+const recentOrders = [
+    { id: '#ORD-1042', customer: 'Priya S.', amount: '₹340', status: 'Delivered', pill: 'pill-delivered' },
+    { id: '#ORD-1041', customer: 'Rahul M.', amount: '₹180', status: 'Processing', pill: 'pill-processing' },
+    { id: '#ORD-1040', customer: 'Anita K.', amount: '₹520', status: 'Out for Delivery', pill: 'pill-delivery' },
+    { id: '#ORD-1039', customer: 'Suresh P.', amount: '₹90', status: 'Delivered', pill: 'pill-delivered' },
+    { id: '#ORD-1038', customer: 'Meena R.', amount: '₹410', status: 'Cancelled', pill: 'pill-cancelled' },
+];
+const tbody = document.getElementById('recentOrdersBody');
+recentOrders.forEach(o => {
+    tbody.innerHTML += `<tr>
+        <td class="order-id-cell">${o.id}</td>
+        <td>${o.customer}</td>
+        <td style="font-weight:700;">${o.amount}</td>
+        <td><span class="status-pill ${o.pill}">${o.status}</span></td>
+    </tr>`;
+});
+
+// --- Top Products ---
+const topProducts = [
+    { name: 'Alphonso Mangoes', cat: 'Seasonal Fruits', sales: 142, pct: 95 },
+    { name: 'Organic Potatoes', cat: 'Root Vegetables', sales: 128, pct: 85 },
+    { name: 'Baby Spinach', cat: 'Leafy Vegetables', sales: 117, pct: 78 },
+    { name: 'Dragon Fruit', cat: 'Exotic Fruits', sales: 98, pct: 65 },
+    { name: 'Kashmiri Apples', cat: 'Fruits', sales: 87, pct: 58 },
+];
+const rankClasses = ['gold','silver','bronze','',''];
+document.getElementById('topProductsList').innerHTML = topProducts.map((p, i) => `
+    <div class="product-item">
+        <div class="product-rank ${rankClasses[i]}">${i+1}</div>
+        <div class="product-info">
+            <div class="product-name">${p.name}</div>
+            <div class="product-category">${p.cat}</div>
+        </div>
+        <div class="product-bar-wrap">
+            <div class="product-bar-bg"><div class="product-bar" style="width:${p.pct}%"></div></div>
+            <div class="product-sales">${p.sales} sold</div>
+        </div>
+    </div>`).join('');
+
+// --- Customer Analytics ---
+const analytics = [
+    { icon: 'ri-user-add-line', label: 'New Customers', value: '24', change: '+12%', up: true },
+    { icon: 'ri-repeat-line', label: 'Returning', value: '65', change: '+5%', up: true },
+    { icon: 'ri-shopping-cart-2-line', label: 'Avg. Order Value', value: '₹285', change: '+8%', up: true },
+    { icon: 'ri-star-line', label: 'Avg. Rating', value: '4.7★', change: '+0.2', up: true },
+    { icon: 'ri-time-line', label: 'Avg. Delivery', value: '2.4h', change: '-0.3h', up: true },
+];
+document.getElementById('customerAnalytics').innerHTML = analytics.map(a => `
+    <div class="analytics-item">
+        <span class="analytics-label"><i class="${a.icon}"></i>${a.label}</span>
+        <div style="text-align:right;">
+            <div class="analytics-value">${a.value}</div>
+            <div class="analytics-change ${a.up ? 'up' : 'down'}">${a.change}</div>
+        </div>
+    </div>`).join('');
+
+// --- Inventory Status ---
+const inventory = [
+    { name: 'Fresh Tomatoes', stock: 50, max: 100, status: 'good' },
+    { name: 'Organic Carrots', stock: 30, max: 100, status: 'good' },
+    { name: 'Baby Spinach', stock: 12, max: 100, status: 'low' },
+    { name: 'Dragon Fruit', stock: 5, max: 100, status: 'critical' },
+    { name: 'Alphonso Mangoes', stock: 20, max: 100, status: 'low' },
+    { name: 'Kashmiri Apples', stock: 80, max: 100, status: 'good' },
+];
+const invColors = { good: '#4caf50', low: '#f6ad55', critical: '#e53e3e' };
+document.getElementById('inventoryList').innerHTML = inventory.map(item => `
+    <div class="inventory-item">
+        <div class="inventory-dot" style="background:${invColors[item.status]};"></div>
+        <div class="inventory-info">
+            <div class="inventory-name">${item.name}</div>
+            <div class="inventory-stock">${item.stock} units left</div>
+        </div>
+        <div class="inventory-progress-bg">
+            <div class="inventory-progress inv-${item.status}" style="width:${item.stock}%"></div>
+        </div>
+        <div class="inventory-qty" style="color:${invColors[item.status]}">${item.stock}</div>
+    </div>`).join('');
+
+// --- Export Report ---
+function exportReport() {
+    const data = `AgriFresh Dashboard Report\n========================\nDate: ${new Date().toLocaleDateString()}\n\nRevenue: ₹24,850\nOrders: 156\nCustomers: 89\nProducts: 48\n\nTop Product: Alphonso Mangoes (142 sold)\nLow Stock: Baby Spinach, Dragon Fruit`;
+    const blob = new Blob([data], { type: 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'agrifresh-report.txt';
+    a.click();
+}
+
+function handleRefund(btn, action) {
+    var card = btn.parentElement.parentElement;
+    var btnRow = btn.parentElement;
+    if (action === 'approve') {
+        btnRow.innerHTML = '<div style="margin-top:10px;padding:7px 12px;background:#e8f5e9;border-radius:8px;font-size:0.78rem;font-weight:600;color:#2e7d32;text-align:center;">✅ This request has been approved</div>';
+        var badges = card.querySelectorAll('span');
+        badges.forEach(function(b){ if(b.textContent.includes('Pending')){ b.textContent='✅ Approved'; b.style.background='#e8f5e9'; b.style.color='#2e7d32'; }});
+    } else {
+        btnRow.innerHTML = '<div style="margin-top:10px;padding:7px 12px;background:#fff5f5;border-radius:8px;font-size:0.78rem;font-weight:600;color:#e53e3e;text-align:center;">❌ This request has been rejected</div>';
+        var badges = card.querySelectorAll('span');
+        badges.forEach(function(b){ if(b.textContent.includes('Pending')){ b.textContent='❌ Rejected'; b.style.background='#fff5f5'; b.style.color='#e53e3e'; }});
+    }
+}
+
+</script>
+</body>
+</html>

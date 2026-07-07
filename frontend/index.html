@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgriFresh Market - Premium Agricultural Products</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap"
+        rel="stylesheet">
+    <!-- Remixon Icons for simple UI icons -->
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="style.css">
+    <!-- Leaflet Map CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <!-- Google Translate CSS Overrides -->
+    <style>
+        body { top: 0px !important; }
+        .goog-te-banner-frame.skiptranslate { display: none !important; }
+        .skiptranslate.goog-te-gadget { color: transparent !important; }
+        .skiptranslate.goog-te-gadget span { display: none !important; }
+        #goog-gt-tt { display: none !important; }
+    </style>
+</head>
+
+<body>
+    <!-- Overlay for Modals and Sidebar -->
+    <div id="overlay" class="overlay" onclick="closeAllModals()"></div>
+
+    <!-- 🟢 Left Sidebar -->
+    <div id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo"><i class="ri-leaf-fill"></i> AgriFresh</div>
+            <button class="sidebar-close" onclick="toggleSidebar()"><i class="ri-close-line"></i></button>
+        </div>
+        <div class="sidebar-user">
+            <div class="sidebar-avatar"><i class="ri-user-3-fill"></i></div>
+            <div class="sidebar-user-info">
+                <span class="sidebar-user-name" id="sidebarUserName">Welcome!</span>
+                <span class="sidebar-user-email" id="sidebarUserEmail">Sign in to continue</span>
+            </div>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="#" class="sidebar-item active" onclick="closeSidebarNav()">
+                <i class="ri-store-2-line"></i> <span>Marketplace</span>
+            </a>
+            <a href="#" class="sidebar-item" onclick="showSidebarSection('orders')">
+                <i class="ri-file-list-3-line"></i> <span>My Orders</span>
+            </a>
+            <a href="#" class="sidebar-item" onclick="toggleCart(); closeSidebarNav()">
+                <i class="ri-shopping-cart-2-line"></i> <span>My Cart</span>
+                <span class="sidebar-badge" id="sidebarCartCount">0</span>
+            </a>
+            <a href="#" class="sidebar-item" onclick="toggleUserModal(); closeSidebarNav()">
+                <i class="ri-user-line"></i> <span>Account</span>
+            </a>
+            <a href="#" class="sidebar-item" onclick="showSidebarSection('profile')">
+                <i class="ri-account-circle-line"></i> <span>Profile</span>
+            </a>
+            <a href="#" class="sidebar-item" onclick="showSidebarSection('settings')">
+                <i class="ri-settings-3-line"></i> <span>Settings</span>
+            </a>
+            <a href="#" class="sidebar-item" onclick="showSidebarSection('dashboard')">
+                <i class="ri-dashboard-line"></i> <span>Dashboard</span>
+            </a>
+            <a href="#" class="sidebar-item" onclick="showSidebarSection('manage')">
+                <i class="ri-tools-line"></i> <span>Manage</span>
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <a href="#" class="sidebar-item sidebar-logout" onclick="handleLogout()">
+                <i class="ri-logout-box-line"></i> <span>Logout</span>
+            </a>
+        </div>
+    </div>
+    <!-- Sidebar Overlay -->
+    <div id="sidebarOverlay" class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+    <!-- 🟢 Navigation Bar -->
+    <header class="navbar">
+        <div class="logo">
+            <button class="sidebar-toggle" onclick="toggleSidebar()" title="Menu">
+                <i class="ri-menu-line"></i>
+            </button>
+            <i class="ri-leaf-fill"></i> AgriFresh
+        </div>
+
+        <div class="search-container" style="position: relative;">
+            <i class="ri-search-line search-icon"></i>
+            <input type="text" id="searchBar" placeholder="Search produce, organics..." onkeyup="searchProduct()"
+                onfocus="searchProduct()" autocomplete="off">
+            <div id="searchDropdown" class="search-dropdown"></div>
+            <button class="btn-icon"
+                style="position: absolute; right: 5px; top: 50%; transform: translateY(-50%); background: var(--surface-color); color: var(--text-primary); padding: 5px 10px; border-radius: 20px; font-size: 1rem; z-index: 10;"
+                onclick="toggleFilters()" title="Advanced Filters">
+                <i class="ri-filter-3-line"></i>
+            </button>
+        </div>
+
+        <div class="nav-actions">
+            <!-- Location Picker -->
+            <div class="location-picker" onclick="promptLocation()">
+                <i class="ri-map-pin-line"></i>
+                <span id="deliveryLocation">Set Location</span>
+            </div>
+
+            <!-- Login / Profile Button -->
+            <button class="btn-icon" id="userBtn" onclick="toggleUserModal()" title="Account">
+                <i class="ri-user-line"></i>
+            </button>
+
+            <!-- Cart Button -->
+            <button class="btn-icon cart-btn" onclick="toggleCart()" title="Cart">
+                <i class="ri-shopping-cart-2-line"></i>
+                <span id="cartCount" class="cart-count">0</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- 🌟 Sliding Banner Carousel -->
+    <div class="banner-carousel">
+        <div class="banner-slides" id="bannerSlides">
+            <div class="slide active">
+                <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1200&q=80"
+                    alt="Fresh Vegetables">
+                <div class="slide-content">
+                    <h2>Farm Fresh to Your Doorstep</h2>
+                    <p>Up to 20% off on all organic vegetables today!</p>
+                </div>
+            </div>
+            <div class="slide">
+                <img src="https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=1200&q=80"
+                    alt="Exotic Fruits">
+                <div class="slide-content">
+                    <h2>Premium Exotic Fruits</h2>
+                    <p>Directly sourced from the best orchards.</p>
+                </div>
+            </div>
+            <div class="slide">
+                <img src="https://images.unsplash.com/photo-1506617564039-2f3b650b7010?auto=format&fit=crop&w=1200&q=80"
+                    alt="Daily Groceries">
+                <div class="slide-content">
+                    <h2>Daily Groceries & More</h2>
+                    <p>Flat ₹50 Delivery on orders above ₹500.</p>
+                </div>
+            </div>
+        </div>
+        <button class="banner-btn prev" onclick="moveBanner(-1)"><i class="ri-arrow-left-s-line"></i></button>
+        <button class="banner-btn next" onclick="moveBanner(1)"><i class="ri-arrow-right-s-line"></i></button>
+        <div class="banner-indicators" id="bannerIndicators">
+            <span class="indicator active" onclick="setBanner(0)"></span>
+            <span class="indicator" onclick="setBanner(1)"></span>
+            <span class="indicator" onclick="setBanner(2)"></span>
+        </div>
+    </div>
+
+    <main class="container">
+        <!-- 🟢 Categories Filter -->
+        <section class="categories" id="categoryTabs">
+            <button class="category-btn active" onclick="filterCategory('all', this)">All Products</button>
+            <button class="category-btn" onclick="filterCategory('vegetables', this)">Vegetables</button>
+            <button class="category-btn" onclick="filterCategory('fruits', this)">Fruits</button>
+            <button class="category-btn" onclick="filterCategory('exotics', this)">Exotics & Premium</button>
+            <button class="category-btn" onclick="filterCategory('organic', this)">Organic</button>
+            <button class="category-btn" onclick="filterCategory('hydroponic', this)">Hydroponic</button>
+            <button class="category-btn" onclick="filterCategory('leafy', this)">Leafy Vegetables</button>
+            <button class="category-btn" onclick="filterCategory('herbs', this)">Herbs</button>
+        </section>
+
+        <!-- 🏷️ Today's Fresh Deals -->
+        <div class="section-header"
+            style="display: flex; justify-content: space-between; align-items: center; margin: 30px 20px 10px;">
+            <h2>🏷️ Daily Discount Offers</h2>
+            <a href="#" style="font-size: 0.9rem;" onclick="filterCategory('fresh', null)">View All</a>
+        </div>
+        <section id="freshDealsContainer" class="products slider-container"
+            style="display: flex; overflow-x: auto; flex-wrap: nowrap; gap: 20px; padding: 10px 20px; margin-bottom: 20px;-webkit-overflow-scrolling: touch; scroll-snap-type: x mandatory;">
+            <!-- Injected by JS -->
+        </section>
+
+        <!-- 🟢 All Products Grid -->
+        <div class="section-header" style="margin: 30px 20px 10px;">
+            <h2 id="gridTitle">Explore All Products</h2>
+        </div>
+        <section id="productContainer" class="products"
+            style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 25px; padding: 20px;">
+            <!-- Products injected by JS -->
+        </section>
+    </main>
+
+    <!-- 🛒 Cart Sidebar -->
+    <div id="cartSidebar" class="cart">
+        <div class="cart-header">
+            <h2><i class="ri-shopping-cart-full-line"></i> Your Cart</h2>
+            <button class="close-btn" onclick="closeCart()"><i class="ri-close-line"></i></button>
+        </div>
+
+        <div id="cartItems">
+            <!-- Cart items injected by JS -->
+        </div>
+
+        <div class="cart-footer">
+            <div class="cart-summary">
+                <span>Total Amount</span>
+                <span class="cart-total-price">₹<span id="totalPrice">0</span></span>
+            </div>
+            <button class="btn-primary checkout-btn" onclick="openCheckout()">
+                Proceed to Checkout <i class="ri-arrow-right-line"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- 👤 Account Modal -->
+    <div id="userModal" class="modal">
+        <div class="modal-content account-modal">
+            <button class="modal-close" onclick="closeAllModals()"><i class="ri-close-line"></i></button>
+
+            <!-- LOGIN / REGISTER VIEW -->
+            <div id="authView">
+                <div class="account-modal-header">
+                    <div class="account-modal-logo"><i class="ri-leaf-fill"></i></div>
+                    <h2 id="authTitle">Welcome Back</h2>
+                    <p class="text-muted" id="authSubtitle">Login to access your account</p>
+                </div>
+                <div class="auth-tabs">
+                    <button class="auth-tab active" id="loginTabBtn" onclick="switchToLogin()">Login</button>
+                    <button class="auth-tab" id="registerTabBtn" onclick="switchToRegister()">Register</button>
+                </div>
+                <!-- Login Form -->
+                <div id="loginForm" style="padding:24px 30px;">
+                    <div class="form-group">
+                        <label><i class="ri-mail-line"></i> Email</label>
+                        <input type="email" id="authEmail" placeholder="Enter your email">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="ri-lock-line"></i> Password</label>
+                        <div style="position:relative;">
+                            <input type="password" id="authPassword" placeholder="Enter your password" style="width:100%; padding-right:40px;">
+                            <i class="ri-eye-line" id="toggleLoginPwd" onclick="togglePwdVisibility('authPassword','toggleLoginPwd')" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;color:var(--text-secondary);font-size:1.1rem;"></i>
+                        </div>
+                    </div>
+                    <button class="btn-primary" style="width:100%; margin-top:8px;" onclick="handleLoginAccount()">
+                        <i class="ri-login-box-line"></i> Login
+                    </button>
+                </div>
+                <!-- Register Form -->
+                <div id="registerForm" style="display:none; padding:24px 30px;">
+                    <div class="form-group">
+                        <label><i class="ri-user-line"></i> Full Name</label>
+                        <input type="text" id="regName" placeholder="Enter your full name">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="ri-mail-line"></i> Email</label>
+                        <input type="email" id="regEmail" placeholder="Enter your email">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="ri-lock-line"></i> Password</label>
+                        <div style="position:relative;">
+                            <input type="password" id="regPassword" placeholder="Min 6 characters" style="width:100%; padding-right:40px;">
+                            <i class="ri-eye-line" id="toggleRegPwd" onclick="togglePwdVisibility('regPassword','toggleRegPwd')" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;color:var(--text-secondary);font-size:1.1rem;"></i>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label><i class="ri-lock-2-line"></i> Confirm Password</label>
+                        <input type="password" id="regConfirmPassword" placeholder="Re-enter password">
+                    </div>
+                    <button class="btn-primary" style="width:100%; margin-top:8px;" onclick="handleRegisterAccount()">
+                        <i class="ri-user-add-line"></i> Create Account
+                    </button>
+                </div>
+            </div>
+
+            <!-- OTP Verification View (sibling of authView — shown ONLY after login click) -->
+            <div id="otpView" style="display:none;">
+                <div class="account-modal-header">
+                    <div class="account-modal-logo"><i class="ri-shield-keyhole-line"></i></div>
+                    <h2>Verify Your Email</h2>
+                    <p>Enter the OTP sent to your email</p>
+                </div>
+                <div style="padding:28px 30px;">
+                    <div style="text-align:center;margin-bottom:20px;">
+                        <p style="font-size:0.88rem;color:var(--text-secondary);">OTP sent to</p>
+                        <p style="font-size:0.95rem;font-weight:700;color:#2e7d32;margin-top:4px;" id="otpEmailDisplay">—</p>
+                    </div>
+                    <div style="display:flex;gap:8px;justify-content:center;margin-bottom:20px;">
+                        <input type="text" inputmode="numeric" maxlength="1" class="otp-box" oninput="otpInput(this,0)" onkeydown="otpKeydown(event,this,0)">
+                        <input type="text" inputmode="numeric" maxlength="1" class="otp-box" oninput="otpInput(this,1)" onkeydown="otpKeydown(event,this,1)">
+                        <input type="text" inputmode="numeric" maxlength="1" class="otp-box" oninput="otpInput(this,2)" onkeydown="otpKeydown(event,this,2)">
+                        <input type="text" inputmode="numeric" maxlength="1" class="otp-box" oninput="otpInput(this,3)" onkeydown="otpKeydown(event,this,3)">
+                        <input type="text" inputmode="numeric" maxlength="1" class="otp-box" oninput="otpInput(this,4)" onkeydown="otpKeydown(event,this,4)">
+                        <input type="text" inputmode="numeric" maxlength="1" class="otp-box" oninput="otpInput(this,5)" onkeydown="otpKeydown(event,this,5)">
+                    </div>
+                    <div style="text-align:center;margin-bottom:20px;font-size:0.85rem;color:var(--text-secondary);">
+                        <span id="otpTimerText">⏱ Expires in <b id="otpCountdown">300</b> seconds</span>
+                        <button id="otpResendBtn" onclick="resendOtp()" style="display:none;background:none;border:none;color:#2e7d32;font-weight:700;cursor:pointer;font-size:0.85rem;">
+                            <i class="ri-refresh-line"></i> Resend OTP
+                        </button>
+                    </div>
+                    <button class="btn-primary" style="width:100%;margin-bottom:12px;" onclick="verifyOtp()">
+                        <i class="ri-shield-check-line"></i> Verify & Login
+                    </button>
+                    <button onclick="cancelOtp()" style="width:100%;padding:11px;background:none;border:1.5px solid var(--border-color);border-radius:var(--radius-md);cursor:pointer;font-size:0.85rem;color:var(--text-secondary);font-weight:600;">
+                        ← Back to Login
+                    </button>
+                </div>
+            </div>
+
+            <!-- PROFILE VIEW (Logged In) -->
+            <div id="profileView" style="display:none;">
+                <div class="account-profile-header">
+                    <div class="account-avatar"><i class="ri-user-3-fill"></i></div>
+                    <div>
+                        <h3 id="profileName">User Name</h3>
+                        <p id="profileContact" style="color:var(--text-secondary); font-size:0.85rem;"></p>
+                    </div>
+                </div>
+                <!-- Account Tabs -->
+                <div class="account-tabs">
+                    <button class="account-tab active" onclick="switchAccountTab('profileTab', this)"><i class="ri-user-line"></i> Profile</button>
+                    <button class="account-tab" onclick="switchAccountTab('passwordTab', this)"><i class="ri-lock-line"></i> Password</button>
+                </div>
+                <!-- Profile Tab -->
+                <div id="profileTab" class="account-tab-content">
+                    <div class="form-group">
+                        <label><i class="ri-user-line"></i> Full Name</label>
+                        <input type="text" id="editName" placeholder="Your full name">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="ri-mail-line"></i> Email</label>
+                        <input type="email" id="editEmail" placeholder="Your email">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="ri-phone-line"></i> Phone</label>
+                        <input type="text" id="editPhone" placeholder="Your phone number">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="ri-map-pin-line"></i> Address</label>
+                        <input type="text" id="editAddress" placeholder="Your address">
+                    </div>
+                    <button class="btn-primary" style="width:100%;" onclick="saveProfile()">
+                        <i class="ri-save-line"></i> Save Changes
+                    </button>
+                </div>
+                <!-- Change Password Tab -->
+                <div id="passwordTab" class="account-tab-content" style="display:none;">
+                    <div class="form-group">
+                        <label><i class="ri-lock-line"></i> Current Password</label>
+                        <div style="position:relative;">
+                            <input type="password" id="currentPwd" placeholder="Enter current password" style="width:100%; padding-right:40px;">
+                            <i class="ri-eye-line" id="toggleCurrPwd" onclick="togglePwdVisibility('currentPwd','toggleCurrPwd')" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;color:var(--text-secondary);font-size:1.1rem;"></i>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label><i class="ri-lock-2-line"></i> New Password</label>
+                        <div style="position:relative;">
+                            <input type="password" id="newPwd" placeholder="Enter new password" style="width:100%; padding-right:40px;">
+                            <i class="ri-eye-line" id="toggleNewPwd" onclick="togglePwdVisibility('newPwd','toggleNewPwd')" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;color:var(--text-secondary);font-size:1.1rem;"></i>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label><i class="ri-lock-password-line"></i> Confirm New Password</label>
+                        <input type="password" id="confirmPwd" placeholder="Re-enter new password">
+                    </div>
+                    <button class="btn-primary" style="width:100%;" onclick="changePasswordAccount()">
+                        <i class="ri-shield-check-line"></i> Update Password
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ⚙️ Settings Modal -->
+    <div id="settingsModal" class="modal">
+        <div class="modal-content settings-modal">
+            <button class="modal-close" onclick="closeSettingsModal()"><i class="ri-close-line"></i></button>
+
+            <!-- Header -->
+            <div class="settings-header">
+                <div class="settings-header-icon"><i class="ri-settings-3-fill"></i></div>
+                <div>
+                    <h2>Settings</h2>
+                    <p>Customize your AgriFresh experience</p>
+                </div>
+            </div>
+
+            <!-- Settings Tabs -->
+            <div class="settings-tabs">
+                <button class="settings-tab active" onclick="switchSettingsTab('themeTab', this)"><i class="ri-sun-line"></i> Theme</button>
+                <button class="settings-tab" onclick="switchSettingsTab('notifTab', this)"><i class="ri-notification-3-line"></i> Notifications</button>
+                <button class="settings-tab" onclick="switchSettingsTab('deliveryTab', this)"><i class="ri-truck-line"></i> Delivery</button>
+                <button class="settings-tab" onclick="switchSettingsTab('langTab', this)"><i class="ri-translate-2"></i> Language</button>
+                <button class="settings-tab" onclick="switchSettingsTab('privacyTab', this)"><i class="ri-shield-line"></i> Privacy</button>
+            </div>
+
+            <!-- Theme Tab -->
+            <div id="themeTab" class="settings-tab-content active">
+                <div class="settings-section-title">Appearance</div>
+                <div class="settings-row">
+                    <div class="settings-row-left">
+                        <i class="ri-moon-line settings-icon"></i>
+                        <div>
+                            <div class="settings-label">Dark Mode</div>
+                            <div class="settings-desc">Switch between light and dark theme</div>
+                        </div>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="darkModeToggle" onchange="applyDarkMode(this.checked)">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="settings-section-title" style="margin-top:20px;">Accent Color</div>
+                <div class="color-picker-row">
+                    <div class="color-option active" style="background:#2e7d32;" onclick="setAccentColor('#2e7d32','#4caf50','#1b5e20',this)" title="Green"></div>
+                    <div class="color-option" style="background:#1565c0;" onclick="setAccentColor('#1565c0','#1e88e5','#0d47a1',this)" title="Blue"></div>
+                    <div class="color-option" style="background:#6a1b9a;" onclick="setAccentColor('#6a1b9a','#8e24aa','#4a148c',this)" title="Purple"></div>
+                    <div class="color-option" style="background:#bf360c;" onclick="setAccentColor('#bf360c','#e64a19','#870000',this)" title="Orange"></div>
+                    <div class="color-option" style="background:#00695c;" onclick="setAccentColor('#00695c','#00897b','#004d40',this)" title="Teal"></div>
+                </div>
+                <div class="settings-section-title" style="margin-top:20px;">Font Size</div>
+                <div class="settings-row">
+                    <div class="settings-row-left">
+                        <i class="ri-text-spacing settings-icon"></i>
+                        <div>
+                            <div class="settings-label">Text Size</div>
+                            <div class="settings-desc" id="fontSizeLabel">Medium (16px)</div>
+                        </div>
+                    </div>
+                    <select id="fontSizeSelect" onchange="applyFontSize(this.value)" style="padding:6px 10px; border-radius:8px; border:1px solid var(--border-color); font-size:0.85rem;">
+                        <option value="14">Small</option>
+                        <option value="16" selected>Medium</option>
+                        <option value="18">Large</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Notifications Tab -->
+            <div id="notifTab" class="settings-tab-content" style="display:none;">
+                <div class="settings-section-title">Push Notifications</div>
+                <div class="settings-row">
+                    <div class="settings-row-left"><i class="ri-shopping-bag-line settings-icon"></i>
+                        <div><div class="settings-label">Order Updates</div><div class="settings-desc">Get notified about your order status</div></div>
+                    </div>
+                    <label class="toggle-switch"><input type="checkbox" id="notifOrders" checked onchange="saveNotifSettings()"><span class="toggle-slider"></span></label>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-row-left"><i class="ri-price-tag-3-line settings-icon"></i>
+                        <div><div class="settings-label">Deals & Offers</div><div class="settings-desc">Daily discounts and special offers</div></div>
+                    </div>
+                    <label class="toggle-switch"><input type="checkbox" id="notifDeals" checked onchange="saveNotifSettings()"><span class="toggle-slider"></span></label>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-row-left"><i class="ri-seedling-line settings-icon"></i>
+                        <div><div class="settings-label">Fresh Arrivals</div><div class="settings-desc">New seasonal produce alerts</div></div>
+                    </div>
+                    <label class="toggle-switch"><input type="checkbox" id="notifFresh" onchange="saveNotifSettings()"><span class="toggle-slider"></span></label>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-row-left"><i class="ri-mail-line settings-icon"></i>
+                        <div><div class="settings-label">Email Notifications</div><div class="settings-desc">Receive updates via email</div></div>
+                    </div>
+                    <label class="toggle-switch"><input type="checkbox" id="notifEmail" checked onchange="saveNotifSettings()"><span class="toggle-slider"></span></label>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-row-left"><i class="ri-smartphone-line settings-icon"></i>
+                        <div><div class="settings-label">SMS Alerts</div><div class="settings-desc">Order and delivery SMS updates</div></div>
+                    </div>
+                    <label class="toggle-switch"><input type="checkbox" id="notifSms" onchange="saveNotifSettings()"><span class="toggle-slider"></span></label>
+                </div>
+            </div>
+
+            <!-- Delivery Tab -->
+            <div id="deliveryTab" class="settings-tab-content" style="display:none;">
+                <div class="settings-section-title">Delivery Preferences</div>
+                <div class="form-group">
+                    <label><i class="ri-map-pin-line"></i> Default Delivery Address</label>
+                    <input type="text" id="settingsAddress" placeholder="Enter your default address">
+                </div>
+                <div class="form-group">
+                    <label><i class="ri-time-line"></i> Preferred Delivery Time</label>
+                    <select id="deliveryTime" style="width:100%; padding:10px; border-radius:8px; border:1px solid var(--border-color);">
+                        <option value="morning">Morning (6 AM – 10 AM)</option>
+                        <option value="afternoon">Afternoon (12 PM – 3 PM)</option>
+                        <option value="evening" selected>Evening (5 PM – 8 PM)</option>
+                        <option value="anytime">Anytime</option>
+                    </select>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-row-left"><i class="ri-door-open-line settings-icon"></i>
+                        <div><div class="settings-label">Leave at Door</div><div class="settings-desc">Drop off without contact</div></div>
+                    </div>
+                    <label class="toggle-switch"><input type="checkbox" id="leaveAtDoor" onchange="saveDeliverySettings()"><span class="toggle-slider"></span></label>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-row-left"><i class="ri-phone-line settings-icon"></i>
+                        <div><div class="settings-label">Call Before Delivery</div><div class="settings-desc">Driver calls 10 mins before arrival</div></div>
+                    </div>
+                    <label class="toggle-switch"><input type="checkbox" id="callBefore" checked onchange="saveDeliverySettings()"><span class="toggle-slider"></span></label>
+                </div>
+                <button class="btn-primary" style="width:100%; margin-top:16px;" onclick="saveDeliverySettings()">
+                    <i class="ri-save-line"></i> Save Delivery Preferences
+                </button>
+            </div>
+
+            <!-- Language Tab -->
+            <div id="langTab" class="settings-tab-content" style="display:none;">
+                <div class="settings-section-title">Choose Language</div>
+                <div class="lang-grid">
+                    <div class="lang-option active" onclick="setLanguage('en', this)"><span class="lang-flag">🇬🇧</span><span>English</span></div>
+                    <div class="lang-option" onclick="setLanguage('hi', this)"><span class="lang-flag">🇮🇳</span><span>हिन्दी</span></div>
+                    <div class="lang-option" onclick="setLanguage('mr', this)"><span class="lang-flag">🇮🇳</span><span>मराठी</span></div>
+                    <div class="lang-option" onclick="setLanguage('gu', this)"><span class="lang-flag">🇮🇳</span><span>ગુજરાતી</span></div>
+                    <div class="lang-option" onclick="setLanguage('ta', this)"><span class="lang-flag">🇮🇳</span><span>தமிழ்</span></div>
+                    <div class="lang-option" onclick="setLanguage('te', this)"><span class="lang-flag">🇮🇳</span><span>తెలుగు</span></div>
+                    <div class="lang-option" onclick="setLanguage('kn', this)"><span class="lang-flag">🇮🇳</span><span>ಕನ್ನಡ</span></div>
+                    <div class="lang-option" onclick="setLanguage('bn', this)"><span class="lang-flag">🇮🇳</span><span>বাংলা</span></div>
+                </div>
+                <!-- Powered by Google Translate -->
+                <p style="font-size:0.8rem; color:var(--text-secondary); margin-top:16px; text-align:center;">
+                    <i class="ri-translate"></i> Translation provided by Google Translate
+                </p>
+            </div>
+
+            <!-- Privacy Tab -->
+            <div id="privacyTab" class="settings-tab-content" style="display:none;">
+                <div class="settings-section-title">Privacy Settings</div>
+                <div class="settings-row">
+                    <div class="settings-row-left"><i class="ri-map-pin-line settings-icon"></i>
+                        <div><div class="settings-label">Location Access</div><div class="settings-desc">Allow app to use your location</div></div>
+                    </div>
+                    <label class="toggle-switch"><input type="checkbox" id="privacyLocation" checked onchange="savePrivacySettings()"><span class="toggle-slider"></span></label>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-row-left"><i class="ri-history-line settings-icon"></i>
+                        <div><div class="settings-label">Search History</div><div class="settings-desc">Save your recent searches</div></div>
+                    </div>
+                    <label class="toggle-switch"><input type="checkbox" id="privacyHistory" checked onchange="savePrivacySettings()"><span class="toggle-slider"></span></label>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-row-left"><i class="ri-bar-chart-line settings-icon"></i>
+                        <div><div class="settings-label">Analytics</div><div class="settings-desc">Help improve the app with usage data</div></div>
+                    </div>
+                    <label class="toggle-switch"><input type="checkbox" id="privacyAnalytics" checked onchange="savePrivacySettings()"><span class="toggle-slider"></span></label>
+                </div>
+                <div class="settings-section-title" style="margin-top:20px;">Data Management</div>
+                <button class="settings-danger-btn" onclick="clearSearchHistory()">
+                    <i class="ri-delete-bin-line"></i> Clear Search History
+                </button>
+                <button class="settings-danger-btn" onclick="clearAllData()" style="margin-top:10px; background:#fff5f5; color:var(--danger-color); border-color:var(--danger-color);">
+                    <i class="ri-error-warning-line"></i> Clear All App Data
+                </button>
+            </div>
+
+            <!-- Save All Button -->
+            <div style="padding: 16px 24px; border-top: 1px solid var(--border-color);">
+                <button class="btn-primary" style="width:100%;" onclick="saveAllSettings()">
+                    <i class="ri-save-line"></i> Save All Settings
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🏪 Shop Details Modal -->
+    <div id="shopDetailsModal" class="modal">
+        <div class="modal-content"
+            style="max-width: min(95vw, 750px); padding: 0; overflow: hidden; height: 90vh; display: flex; flex-direction: column;">
+            <button class="modal-close" onclick="closeAllModals()"
+                style="background: rgba(255,255,255,0.8); right: 15px; top: 15px; z-index: 20;"><i
+                    class="ri-close-line"></i></button>
+            <div id="shopBanner" style="height: 200px; background: #eee; position: relative;">
+                <img id="shopBannerImg" src="" style="width: 100%; height: 100%; object-fit: cover;">
+                <div
+                    style="position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(transparent, rgba(0,0,0,0.8)); padding: 20px; color: white;">
+                    <h2 id="shopNameDetail" style="margin: 0;">Shop Name</h2>
+                    <p id="shopLocationDetail" style="margin: 5px 0 0 0; font-size: 0.9rem;"><i
+                            class="ri-map-pin-line"></i> Location</p>
+                </div>
+            </div>
+            <div style="padding: 20px; flex: 1; overflow-y: auto;">
+                <div
+                    style="display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 15px;">
+                    <div style="flex: 1; text-align: center;"><i class="ri-star-fill" style="color: #fbbf24;"></i> <span
+                            id="shopRatingDetail">4.5</span>/5</div>
+                    <div style="flex: 1; text-align: center; border-left: 1px solid var(--border-color);"><i
+                            class="ri-truck-line"></i> Delivery Available</div>
+                    <div style="flex: 1; text-align: center; border-left: 1px solid var(--border-color);"><i
+                            class="ri-thumb-up-line"></i> Top Rated</div>
+                </div>
+                <h3>Available Products & Offers</h3>
+                <div id="shopProducts"
+                    style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; margin-top: 15px;">
+                    <!-- Injected by JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 💳 Checkout Modal -->
+    <div id="checkoutModal" class="modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeAllModals()"><i class="ri-close-line"></i></button>
+
+            <div id="checkoutFormView">
+                <div class="modal-header">
+                    <h2>Checkout Details</h2>
+                </div>
+
+                <div class="form-group">
+                    <label>Delivery Address</label>
+                    <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                        <input type="text" id="checkoutAddress" placeholder="Enter full address or select saved"
+                            required style="flex: 1;">
+                        <button type="button" class="btn-primary" style="padding: 10px;" onclick="openAddressManager()"
+                            title="Select Saved Address"><i class="ri-map-pin-user-line"></i></button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Have a Coupon?</label>
+                    <div style="display: flex; gap: 10px;">
+                        <input type="text" id="couponCode" placeholder="Enter Code (e.g. FRESH20)"
+                            style="flex: 1; text-transform: uppercase;">
+                        <button type="button" class="btn-primary" style="padding: 10px 15px;"
+                            onclick="applyCoupon()">Apply</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Payment Method</label>
+                    <select id="checkoutPayment" onchange="togglePaymentFields()">
+                        <option value="upi">UPI Payment</option>
+                        <option value="qr">QR Scanner Payment</option>
+                        <option value="card">Debit / Credit Card</option>
+                        <option value="cod">Pay After Delivery</option>
+                    </select>
+                </div>
+
+                <!-- Dynamic Payment Fields -->
+                <div id="upiFields" class="form-group payment-dynamic-field">
+                    <label>Enter UPI ID</label>
+                    <input type="text" id="upiId" placeholder="e.g. username@okhdfcbank">
+                </div>
+
+                <div id="qrFields" class="form-group payment-dynamic-field" style="display: none; text-align: center;">
+                    <label>Scan to Pay with Apps (GPay, PhonePe, Paytm)</label>
+                    <div
+                        style="background: white; padding: 20px; border-radius: var(--radius-md); display: inline-block;">
+                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=upi://pay?pa=mock@upi&pn=AgriFresh"
+                            alt="QR Code">
+                    </div>
+                </div>
+
+                <div id="cardFields" class="form-group payment-dynamic-field" style="display: none;">
+                    <label>Card Details</label>
+                    <div style="display: flex; gap: 10px;">
+                        <input type="text" id="cardNumber" placeholder="16 Digit Card Number" maxlength="16"
+                            style="flex: 2;">
+                        <input type="password" id="cardCvv" placeholder="CVV" maxlength="3" style="flex: 1;">
+                    </div>
+                </div>
+
+                <div class="bill-summary" id="checkoutBillSummary">
+                    <!-- Injected by JS -->
+                </div>
+
+                <button class="btn-primary" style="width: 100%;" onclick="processPayment()">
+                    Pay <span id="checkoutPayBtnAmount"></span> & Place Order
+                </button>
+            </div>
+
+            <div id="checkoutSuccessView" style="display:none;text-align:center;">
+    <div style="padding:20px 0 10px;">
+        <div style="width:80px;height:80px;background:#e8f5e9;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:2.5rem;color:#2e7d32;animation:successPop 0.5s ease;">
+            <i class="ri-checkbox-circle-fill"></i>
+        </div>
+        <h2 style="color:#2e7d32;font-size:1.4rem;margin-bottom:6px;">Order Confirmed! 🎉</h2>
+        <p style="color:#6b7280;font-size:0.88rem;">Your order has been placed successfully.</p>
+    </div>
+    <div class="bill-summary" id="finalReceipt" style="text-align:left;margin-top:16px;border-radius:12px;">
+        <!-- Receipt injected by JS -->
+    </div>
+    <div style="display:flex;gap:10px;margin-top:20px;">
+        <button class="btn-primary" style="flex:1;" onclick="closeAllModals()">
+            <i class="ri-shopping-bag-line"></i> Continue Shopping
+        </button>
+        <button onclick="showSidebarSection('orders')" style="flex:1;padding:12px;background:#f0faf0;color:#2e7d32;border:1.5px solid #2e7d32;border-radius:var(--radius-md);font-weight:700;cursor:pointer;">
+            <i class="ri-file-list-3-line"></i> My Orders
+        </button>
+    </div>
+</div>
+        </div>
+    </div>
+
+    <!-- 📍 Address Management Modal -->
+    <div id="addressModal" class="modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeAddressModal()"><i class="ri-close-line"></i></button>
+            <div class="modal-header">
+                <h2>Saved Addresses</h2>
+            </div>
+
+            <button class="btn-primary" style="width: 100%; margin-bottom: 20px; background: var(--primary-light);"
+                onclick="useCurrentLocation()">
+                <i class="ri-gps-line"></i> Use Current Location
+            </button>
+
+            <form id="newAddressForm" onsubmit="saveNewAddress(event)"
+                style="margin-bottom: 20px; border: 1px dashed var(--border-color); padding: 15px; border-radius: var(--radius-md);">
+                <h4 style="margin-bottom: 10px;">Add New Address</h4>
+                <div class="form-group" style="margin-bottom: 10px;">
+                    <input type="text" id="newAddressText" placeholder="Flat No, Street, City, Pincode" required>
+                </div>
+                <button type="submit" class="btn-primary" style="width: 100%; padding: 8px;">Save Address</button>
+            </form>
+
+            <div id="savedAddressesList">
+                <!-- Injected via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 📦 Order History & Tracking Modal -->
+    <div id="ordersModal" class="modal">
+        <div class="modal-content orders-modal">
+            <button class="modal-close" onclick="closeAllModals()"><i class="ri-close-line"></i></button>
+
+            <!-- Header -->
+            <div class="orders-modal-header">
+                <div class="orders-modal-icon"><i class="ri-shopping-bag-3-fill"></i></div>
+                <div>
+                    <h2>My Orders</h2>
+                    <p id="ordersCountText">Loading your orders...</p>
+                </div>
+            </div>
+
+            <!-- Filter Tabs -->
+            <div class="orders-filter-tabs">
+                <button class="orders-filter-tab active" onclick="filterOrders('all', this)">All</button>
+                <button class="orders-filter-tab" onclick="filterOrders('Order Placed', this)"><i class="ri-file-list-3-line"></i> Placed</button>
+                <button class="orders-filter-tab" onclick="filterOrders('Processing', this)"><i class="ri-time-line"></i> Processing</button>
+                <button class="orders-filter-tab" onclick="filterOrders('Out for Delivery', this)"><i class="ri-truck-line"></i> On the Way</button>
+                <button class="orders-filter-tab" onclick="filterOrders('Delivered', this)"><i class="ri-checkbox-circle-line"></i> Delivered</button>
+                <button class="orders-filter-tab" onclick="filterOrders('Cancelled', this)"><i class="ri-close-circle-line"></i> Cancelled</button>
+            </div>
+
+            <!-- Orders List -->
+            <div id="ordersListContainer" style="padding: 16px 24px 24px; overflow-y: auto; max-height: 60vh;">
+                <!-- Orders injected by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 🔔 Toast Notification -->
+    <div id="toast" class="toast">
+        <i class="ri-information-line toast-icon"></i>
+        <span id="toastMsg">Notification message here</span>
+    </div>
+
+    <!-- 🎛️ Advanced Filters Modal -->
+    <div id="filtersModal" class="modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeAllModals()"><i class="ri-close-line"></i></button>
+            <div class="modal-header">
+                <h2>Advanced Filters</h2>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 15px;">
+                <label>Maximum Price: ₹<span id="priceVal">500</span></label>
+                <input type="range" id="filterPrice" min="10" max="1000" value="500" style="width: 100%;"
+                    oninput="document.getElementById('priceVal').innerText = this.value">
+            </div>
+
+            <div class="form-group" style="margin-bottom: 15px;">
+                <label>Maximum Distance: <span id="distVal">50</span> km</label>
+                <input type="range" id="filterDist" min="1" max="2000" value="50" style="width: 100%;"
+                    oninput="document.getElementById('distVal').innerText = this.value">
+            </div>
+
+            <div class="form-group" style="display: flex; gap: 10px; align-items: center; margin-bottom: 15px;">
+                <input type="checkbox" id="filterOrganic" style="width: 20px; height: 20px;">
+                <label for="filterOrganic" style="margin: 0; cursor: pointer;">Show Only Organic</label>
+            </div>
+
+            <div class="form-group" style="display: flex; gap: 10px; align-items: center; margin-bottom: 25px;">
+                <input type="checkbox" id="filterFresh" style="width: 20px; height: 20px;">
+                <label for="filterFresh" style="margin: 0; cursor: pointer;">Harvested Today / Fresh Deals Only</label>
+            </div>
+
+            <div style="display: flex; gap: 10px;">
+                <button class="btn-primary" style="flex: 1; background: var(--text-secondary);"
+                    onclick="resetFilters()">Reset</button>
+                <button class="btn-primary" style="flex: 2;" onclick="applyAdvancedFilters()">Apply Filters</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 📦 Product Details Modal -->
+    <div id="productDetailsModal" class="modal">
+        <div class="modal-content" style="max-width: min(95vw, 680px); padding: 0; overflow: hidden;">
+            <button class="modal-close" onclick="closeAllModals()"
+                style="background: rgba(255,255,255,0.8); right: 15px; top: 15px; z-index: 20;"><i
+                    class="ri-close-line"></i></button>
+
+            <div id="pdImage" style="width: 100%; height: 250px; background: #eee; position: relative;">
+                <!-- Img injected by JS -->
+            </div>
+
+            <div style="padding: 25px;">
+                <div
+                    style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px;">
+                    <div>
+                        <h2 id="pdName" style="font-size: 1.5rem; margin-bottom: 5px;">Product Name</h2>
+                        <div id="pdBadges" style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
+                            <!-- Badges injected by JS -->
+                        </div>
+                    </div>
+                    <div style="text-align: right;">
+                        <span id="pdPrice"
+                            style="font-family: var(--font-heading); font-size: 1.8rem; font-weight: 700; color: var(--primary-dark);">₹0</span>
+                        <div id="pdUnit" class="text-muted" style="font-size: 0.9rem;">per unit</div>
+                    </div>
+                </div>
+
+                <div
+                    style="background: var(--background-color); border-radius: var(--radius-md); padding: 15px; margin-bottom: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div>
+                        <span class="text-muted" style="font-size: 0.8rem; display:block;">Farmer</span>
+                        <strong id="pdFarmer"><i class="ri-store-2-line"></i> Name</strong>
+                    </div>
+                    <div>
+                        <span class="text-muted" style="font-size: 0.8rem; display:block;">Location</span>
+                        <strong id="pdLocation"><i class="ri-map-pin-line"></i> Loc</strong>
+                    </div>
+                    <div>
+                        <span class="text-muted" style="font-size: 0.8rem; display:block;">Harvest Date</span>
+                        <strong id="pdHarvest"><i class="ri-calendar-line"></i> Date</strong>
+                    </div>
+                    <div>
+                        <span class="text-muted" style="font-size: 0.8rem; display:block;">Delivery</span>
+                        <strong id="pdDelivery"><i class="ri-truck-line"></i> Opt</strong>
+                    </div>
+                    <div>
+                        <span class="text-muted" style="font-size: 0.8rem; display:block;">Stock Availability</span>
+                        <strong id="pdStock"><i class="ri-checkbox-circle-line"></i> In stock</strong>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 25px;">
+                    <h4 style="margin-bottom: 10px;">Trust & Quality</h4>
+                    <ul style="list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px;">
+                        <li id="pdRatingItem"><i class="ri-star-fill text-secondary"></i> <span
+                                id="pdRating">4.5</span>/5 Ratings & Reviews</li>
+                        <li><i class="ri-shield-check-fill text-primary"></i> 100% Quality Guarantee</li>
+                        <li><i class="ri-arrow-go-back-line text-primary"></i> Easy Return / Refund within 24 hours</li>
+                    </ul>
+                </div>
+
+                <!-- Quantity Selection -->
+                <div
+                    style="display: flex; gap: 15px; align-items: center; border-top: 1px solid var(--border-color); padding-top: 20px;">
+                    <div style="flex: 1;">
+                        <label
+                            style="font-size: 0.85rem; color: var(--text-secondary); display:block; margin-bottom:5px;">Select
+                            Quantity</label>
+                        <select id="pdQtySelect"
+                            style="width: 100%; padding: 12px; background: var(--background-color); border-radius: var(--radius-sm); border: none; font-weight: 600;">
+                            <option value="1">1 Unit</option>
+                            <option value="2">2 Units</option>
+                            <option value="3">3 Units</option>
+                            <option value="5">5 Units</option>
+                            <option value="10">10 Units (Wholesale)</option>
+                        </select>
+                    </div>
+
+                    <button id="pdAddBtn" class="btn-primary"
+                        style="flex: 1.5; padding: 14px; font-size: 1.1rem; display: flex; justify-content: center; align-items: center; gap: 10px;"
+                        onclick="addPDToCart()">
+                        <i class="ri-shopping-cart-2-line"></i> Add to Cart
+                    </button>
+                    <button id="pdWishlistBtn" class="btn-icon"
+                        style="border: 1px solid var(--border-color); width: 50px; height: 50px; border-radius: var(--radius-md);"
+                        onclick="togglePDWishlist()">
+                        <i class="ri-heart-line"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 👨‍🌾 Farmer Dashboard Modal -->
+    <div id="farmerModal" class="modal">
+        <div class="modal-content" style="max-width: min(95vw, 750px);">
+            <button class="modal-close" onclick="closeAllModals()"><i class="ri-close-line"></i></button>
+            <div class="modal-header">
+                <h2>Farmer Dashboard</h2>
+                <span style="font-size: 0.9rem; color: var(--text-secondary);">Manage your farming business</span>
+            </div>
+
+            <div
+                style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px;">
+                <div
+                    style="background: var(--surface-color); border: 1px solid var(--border-color); padding: 15px; border-radius: var(--radius-md); text-align: center;">
+                    <h3 style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 5px;">Total Sales (This
+                        Month)</h3>
+                    <div style="font-size: 1.5rem; font-weight: bold; color: var(--primary-color);">₹24,500</div>
+                </div>
+                <div
+                    style="background: var(--surface-color); border: 1px solid var(--border-color); padding: 15px; border-radius: var(--radius-md); text-align: center;">
+                    <h3 style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 5px;">Active Orders</h3>
+                    <div style="font-size: 1.5rem; font-weight: bold;">12</div>
+                </div>
+            </div>
+
+            <div style="border-bottom: 1px solid var(--border-color); margin-bottom: 20px;">
+                <h3><i class="ri-bar-chart-2-line"></i> Weekly Sales Mock Graph</h3>
+                <div style="height: 150px; display: flex; align-items: flex-end; gap: 10px; margin-top: 15px;">
+                    <div style="flex: 1; background: var(--primary-light); height: 40%; border-radius: 4px 4px 0 0;"
+                        title="Mon"></div>
+                    <div style="flex: 1; background: var(--primary-light); height: 60%; border-radius: 4px 4px 0 0;"
+                        title="Tue"></div>
+                    <div style="flex: 1; background: var(--primary-color); height: 85%; border-radius: 4px 4px 0 0;"
+                        title="Wed"></div>
+                    <div style="flex: 1; background: var(--primary-light); height: 50%; border-radius: 4px 4px 0 0;"
+                        title="Thu"></div>
+                    <div style="flex: 1; background: var(--primary-light); height: 75%; border-radius: 4px 4px 0 0;"
+                        title="Fri"></div>
+                    <div style="flex: 1; background: var(--primary-dark); height: 100%; border-radius: 4px 4px 0 0;"
+                        title="Sat"></div>
+                    <div style="flex: 1; background: var(--primary-color); height: 90%; border-radius: 4px 4px 0 0;"
+                        title="Sun"></div>
+                </div>
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <h3 style="margin-bottom: 15px;">Add New Product</h3>
+                <div style="background: var(--background-color); padding: 15px; border-radius: var(--radius-md);">
+                    <form onsubmit="handleAddProduct(event)">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px;">
+                            <input type="text" id="farmProdName" placeholder="Product Name" required>
+                            <input type="number" id="farmProdPrice" placeholder="Price per Base Unit (₹)" required>
+                            <input type="text" id="farmProdUnit" placeholder="Base Unit (e.g. 1 kg, 500g)" required>
+                            <input type="number" id="farmProdQty" placeholder="Total Stock Quantity" required>
+                            <input type="url" id="farmProdImg" placeholder="Image URL (optional)">
+                            <select id="farmProdCat" required>
+                                <option value="leafy">Leafy Vegetables</option>
+                                <option value="root">Root Vegetables</option>
+                                <option value="seasonal">Seasonal Fruits</option>
+                                <option value="exotic">Exotic & Premium</option>
+                            </select>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <input type="checkbox" id="farmProdFresh" style="width: 20px; height: 20px;">
+                                <label for="farmProdFresh" style="margin: 0;">Mark "Fresh Today"</label>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn-primary" style="width: 100%;"><i class="ri-add-line"></i> List
+                            Product</button>
+                    </form>
+                </div>
+            </div>
+
+            <div>
+                <h3 style="margin-bottom: 15px;">Recent Orders Received</h3>
+                <div id="farmerOrdersList" style="display: flex; flex-direction: column; gap: 10px;">
+                    <!-- Farmer orders mock -->
+                    <div
+                        style="border: 1px solid var(--border-color); padding: 15px; border-radius: var(--radius-md); display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <strong>#ORD948123</strong> - <span class="text-muted">Ramesh K.</span>
+                            <div style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 5px;">2x Capsicum,
+                                1x Organic Potatoes</div>
+                        </div>
+                        <div style="display: flex; gap: 8px;">
+                            <button class="btn-primary" style="background: var(--success-color); padding: 6px 12px;"
+                                onclick="showToast('Order Accepted', 'success')">Accept</button>
+                            <button class="btn-primary" style="background: var(--danger-color); padding: 6px 12px;"
+                                onclick="showToast('Order Rejected', 'error')">Reject</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Google Translate Element (hidden) -->
+    <div id="google_translate_element" style="display:none;"></div>
+    <script type="text/javascript">
+        function googleTranslateElementInit() {
+            new google.translate.TranslateElement({
+                pageLanguage: 'en',
+                includedLanguages: 'en,hi,mr,gu,ta,te,kn,bn',
+                autoDisplay: false
+            }, 'google_translate_element');
+        }
+    </script>
+    <script type="text/javascript" src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+
+    <!-- Application Script -->
+    <script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script>
+    <script src="script.js"></script>
+    <script src="api.js"></script>
+    <script src="addon.js"></script>

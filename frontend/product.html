@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Details - AgriFresh</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <style>
+        :root {
+            --primary: #2e7d32; --primary-light: #4caf50; --primary-dark: #1b5e20;
+            --primary-pale: #e8f5e9; --accent: #fdd835; --accent-dark: #f9a825;
+            --bg: #f0f4f0; --surface: #ffffff;
+            --text: #1a2e1a; --text2: #4a6741; --text3: #8aab87;
+            --border: #d4e8d4; --danger: #e53e3e;
+            --radius: 16px; --radius-sm: 10px;
+            --shadow: 0 2px 12px rgba(46,125,50,0.08);
+            --shadow-md: 0 8px 32px rgba(46,125,50,0.12);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+        /* Cart Sidebar */
+        .cart-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 200; }
+        .cart-overlay.show { display: block; }
+        .cart-sidebar {
+            position: fixed; top: 0; right: -420px; bottom: 0; width: 400px;
+            background: white; z-index: 201; box-shadow: -4px 0 24px rgba(0,0,0,0.12);
+            display: flex; flex-direction: column; transition: right 0.3s ease;
+        }
+        .cart-sidebar.open { right: 0; }
+        .cart-sidebar-header { padding: 18px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: var(--primary); color: white; }
+        .cart-sidebar-title { font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 1.1rem; display: flex; align-items: center; gap: 8px; }
+        .cart-close-btn { background: rgba(255,255,255,0.2); border: none; color: white; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 1.1rem; transition: background 0.2s; }
+        .cart-close-btn:hover { background: rgba(255,255,255,0.35); }
+        .cart-items-list { flex: 1; overflow-y: auto; padding: 16px; }
+        .cart-empty { text-align: center; padding: 50px 20px; color: var(--text3); }
+        .cart-empty i { font-size: 3rem; display: block; margin-bottom: 12px; }
+        .cart-item { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); align-items: center; }
+        .cart-item:last-child { border-bottom: none; }
+        .cart-item-img { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
+        .cart-item-info { flex: 1; }
+        .cart-item-name { font-weight: 600; font-size: 0.88rem; margin-bottom: 4px; }
+        .cart-item-price { color: var(--primary); font-weight: 700; font-size: 0.85rem; }
+        .cart-item-qty { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+        .cart-qty-btn { width: 26px; height: 26px; border-radius: 6px; border: 1.5px solid var(--border); background: var(--bg); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 0.9rem; transition: all 0.2s; }
+        .cart-qty-btn:hover { background: var(--primary); color: white; border-color: var(--primary); }
+        .cart-qty-num { font-weight: 700; font-size: 0.85rem; min-width: 20px; text-align: center; }
+        .cart-item-remove { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 1.1rem; padding: 4px; opacity: 0.7; transition: opacity 0.2s; }
+        .cart-item-remove:hover { opacity: 1; }
+        .cart-footer { padding: 16px 20px; border-top: 1px solid var(--border); background: var(--bg); }
+        .cart-summary-row { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--text3); margin-bottom: 6px; }
+        .cart-total-row { display: flex; justify-content: space-between; font-weight: 700; font-size: 1.05rem; color: var(--text); margin-bottom: 14px; padding-top: 8px; border-top: 1px solid var(--border); }
+        .cart-checkout-btn { width: 100%; padding: 13px; background: var(--primary); color: white; border: none; border-radius: var(--radius-sm); font-size: 1rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: background 0.2s; font-family: 'Outfit', sans-serif; }
+        .cart-checkout-btn:hover { background: var(--primary-dark); }
+        .cart-continue-btn { width: 100%; padding: 10px; background: none; color: var(--primary); border: 1.5px solid var(--primary); border-radius: var(--radius-sm); font-size: 0.88rem; font-weight: 600; cursor: pointer; margin-top: 8px; transition: all 0.2s; }
+        .cart-continue-btn:hover { background: var(--primary-pale); }
+
+        /* Cart Button Style */
+        .cart-btn-top { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--text2); font-weight: 600; cursor: pointer; padding: 8px 14px; border-radius: var(--radius-sm); border: 1.5px solid var(--border); background: white; transition: all 0.2s; position: relative; }
+        .cart-btn-top:hover { background: var(--primary-pale); border-color: var(--primary); color: var(--primary); }
+        .cart-btn-top i { font-size: 1.2rem; color: var(--primary); }
+        .cart-btn-badge { position: absolute; top: -6px; right: -6px; background: var(--danger); color: white; width: 20px; height: 20px; border-radius: 50%; font-size: 0.7rem; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 2px solid white; }
+
+        /* Topbar */
+        .topbar {
+            background: var(--surface); padding: 14px 32px;
+            display: flex; align-items: center; justify-content: space-between;
+            border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100;
+            box-shadow: var(--shadow);
+        }
+        .topbar-logo { font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 1.2rem; color: var(--primary); display: flex; align-items: center; gap: 8px; text-decoration: none; }
+        .topbar-logo i { color: var(--primary-light); }
+        .back-btn { display: flex; align-items: center; gap: 6px; padding: 8px 16px; background: var(--primary-pale); color: var(--primary); border: none; border-radius: var(--radius-sm); font-size: 0.85rem; font-weight: 600; cursor: pointer; text-decoration: none; transition: all 0.2s; }
+        .back-btn:hover { background: var(--primary); color: white; }
+
+        /* Breadcrumb */
+        .breadcrumb { padding: 14px 32px; font-size: 0.82rem; color: var(--text3); display: flex; align-items: center; gap: 6px; }
+        .breadcrumb a { color: var(--primary); text-decoration: none; font-weight: 500; }
+        .breadcrumb a:hover { text-decoration: underline; }
+
+        /* Main Layout */
+        .page-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            max-width: 1200px;
+            margin: 0 auto 40px;
+            padding: 0 32px;
+        }
+
+        /* Left Column */
+        .left-col { display: flex; flex-direction: column; gap: 16px; }
+
+        /* Product Image Card */
+        .image-card {
+            background: var(--surface);
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            position: relative;
+        }
+        .product-main-img {
+            width: 100%; height: 340px;
+            object-fit: cover;
+            display: block;
+            cursor: zoom-in;
+            transition: transform 0.3s ease;
+        }
+        .product-main-img:hover { transform: scale(1.02); }
+        .img-badges { position: absolute; top: 14px; left: 14px; display: flex; flex-direction: column; gap: 6px; }
+        .img-badge { padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; }
+        .badge-discount { background: var(--danger); color: white; }
+        .badge-organic { background: var(--primary); color: white; }
+        .badge-fresh { background: var(--accent); color: var(--primary-dark); }
+        .img-wishlist {
+            position: absolute; top: 14px; right: 14px;
+            width: 38px; height: 38px; border-radius: 50%;
+            background: rgba(255,255,255,0.9); border: none;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.2rem; cursor: pointer; color: #ccc;
+            transition: all 0.2s; box-shadow: var(--shadow);
+        }
+        .img-wishlist.wishlisted { color: var(--danger); }
+        .img-wishlist:hover { transform: scale(1.1); }
+
+        /* Thumbnail Strip */
+        .thumb-strip { display: flex; gap: 8px; padding: 12px 14px; background: var(--surface); overflow-x: auto; }
+        .thumb { width: 64px; height: 64px; border-radius: 8px; object-fit: cover; cursor: pointer; border: 2px solid transparent; transition: border-color 0.2s; flex-shrink: 0; }
+        .thumb.active, .thumb:hover { border-color: var(--primary); }
+
+        /* Map Card */
+        .map-card {
+            background: var(--surface);
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+        }
+        .map-header { padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); }
+        .map-title { font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 0.95rem; display: flex; align-items: center; gap: 8px; }
+        .map-title i { color: var(--primary); }
+        .map-location-text { font-size: 0.8rem; color: var(--text3); }
+        #productMap {
+            height: 260px;
+            width: 100%;
+            display: block;
+            z-index: 1;
+            background: #e8f5e9;
+        }
+
+        /* Shop Info Strip */
+        .shop-strip {
+            background: var(--surface); border-radius: var(--radius);
+            padding: 14px 18px; box-shadow: var(--shadow); border: 1px solid var(--border);
+            display: flex; align-items: center; gap: 14px;
+        }
+        .shop-avatar { width: 48px; height: 48px; border-radius: 12px; background: var(--primary-pale); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0; }
+        .shop-name { font-weight: 700; font-size: 0.95rem; }
+        .shop-meta { font-size: 0.78rem; color: var(--text3); margin-top: 2px; }
+        .shop-visit-btn { margin-left: auto; padding: 7px 16px; background: var(--primary-pale); color: var(--primary); border: 1.5px solid var(--primary); border-radius: var(--radius-sm); font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: all 0.2s; flex-shrink: 0; }
+        .shop-visit-btn:hover { background: var(--primary); color: white; }
+
+        /* Right Column */
+        .right-col { display: flex; flex-direction: column; gap: 16px; }
+
+        /* Product Info Card */
+        .info-card {
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 24px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+        }
+
+        .product-category-badge { display: inline-block; padding: 4px 12px; background: var(--primary-pale); color: var(--primary); border-radius: 20px; font-size: 0.75rem; font-weight: 700; margin-bottom: 10px; }
+        .product-name { font-family: 'Outfit', sans-serif; font-size: 1.7rem; font-weight: 800; color: var(--text); margin-bottom: 8px; line-height: 1.2; }
+        .product-price-row { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+        .product-price { font-family: 'Outfit', sans-serif; font-size: 2rem; font-weight: 800; color: var(--primary-dark); }
+        .product-old-price { font-size: 1.1rem; color: var(--text3); text-decoration: line-through; }
+        .product-unit { font-size: 0.85rem; color: var(--text3); }
+        .product-savings { display: inline-flex; align-items: center; gap: 4px; background: #fff3e0; color: #e65100; padding: 3px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: 700; margin-bottom: 14px; }
+
+        /* Rating Row */
+        .rating-row { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+        .stars { display: flex; gap: 2px; }
+        .star { color: var(--accent-dark); font-size: 1rem; }
+        .star.empty { color: #ddd; }
+        .rating-score { font-weight: 700; font-size: 0.95rem; }
+        .rating-count { font-size: 0.82rem; color: var(--text3); }
+        .verified-badge { display: flex; align-items: center; gap: 4px; font-size: 0.78rem; font-weight: 600; color: var(--primary); background: var(--primary-pale); padding: 3px 10px; border-radius: 20px; margin-left: auto; }
+
+        /* Info Grid */
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+        .info-item { background: var(--bg); border-radius: var(--radius-sm); padding: 12px; }
+        .info-item-label { font-size: 0.72rem; color: var(--text3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+        .info-item-value { font-size: 0.9rem; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 6px; }
+        .info-item-value i { color: var(--primary); font-size: 1rem; }
+
+        /* Description */
+        .desc-section { margin-bottom: 16px; }
+        .desc-title { font-weight: 700; font-size: 0.9rem; margin-bottom: 8px; color: var(--text2); }
+        .desc-text { font-size: 0.88rem; line-height: 1.7; color: var(--text2); }
+
+        /* Features */
+        .features-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+        .feature-item { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; color: var(--text2); }
+        .feature-item i { color: var(--primary); font-size: 1rem; width: 18px; flex-shrink: 0; }
+
+        /* Quantity & Cart */
+        .cart-section { border-top: 1px solid var(--border); padding-top: 18px; }
+        .qty-label { font-size: 0.82rem; font-weight: 600; color: var(--text2); margin-bottom: 8px; }
+        .qty-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+        .qty-controls { display: flex; align-items: center; gap: 0; border: 1.5px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+        .qty-btn { width: 38px; height: 38px; background: var(--bg); border: none; font-size: 1.2rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s; color: var(--text2); }
+        .qty-btn:hover { background: var(--primary-pale); color: var(--primary); }
+        .qty-num { min-width: 44px; text-align: center; font-weight: 700; font-size: 1rem; padding: 0 8px; }
+        .qty-total { font-size: 0.85rem; color: var(--text3); }
+        .qty-total span { font-weight: 700; color: var(--primary); font-size: 1rem; }
+        .cart-btns { display: flex; gap: 10px; }
+        .add-cart-btn { flex: 2; padding: 14px; background: var(--primary); color: white; border: none; border-radius: var(--radius-sm); font-size: 1rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s; font-family: 'Outfit', sans-serif; }
+        .add-cart-btn:hover { background: var(--primary-dark); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(46,125,50,0.3); }
+        .buy-now-btn { flex: 1; padding: 14px; background: var(--accent); color: var(--primary-dark); border: none; border-radius: var(--radius-sm); font-size: 0.95rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s; font-family: 'Outfit', sans-serif; }
+        .buy-now-btn:hover { background: var(--accent-dark); transform: translateY(-1px); }
+
+        /* KG/Gram Custom Quantity Selector */
+        .kg-selector { background: var(--bg); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 14px; border: 1.5px solid var(--border); }
+        .unit-toggle-row { display: flex; gap: 8px; margin-bottom: 14px; }
+        .unit-toggle-btn { flex: 1; padding: 8px 0; border-radius: 8px; font-size: 0.88rem; font-weight: 700; cursor: pointer; transition: all 0.2s; font-family: 'Outfit', sans-serif; border: 1.5px solid var(--border); background: var(--surface); color: var(--text2); }
+        .unit-toggle-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+        .unit-toggle-btn:not(.active):hover { background: var(--primary-pale); border-color: var(--primary); color: var(--primary); }
+        .kg-stepper { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+        .kg-step-btn { width: 38px; height: 38px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--surface); font-size: 1.3rem; color: var(--text2); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; flex-shrink: 0; }
+        .kg-step-btn:hover { background: var(--primary-pale); border-color: var(--primary); color: var(--primary); }
+        .kg-input-wrap { flex: 1; position: relative; }
+        .kg-input { width: 100%; height: 38px; text-align: center; font-size: 1rem; font-weight: 700; font-family: 'Outfit', sans-serif; color: var(--text); border: 1.5px solid var(--border); border-radius: 8px; background: var(--surface); padding: 0 36px; outline: none; transition: border-color 0.2s; appearance: textfield; -moz-appearance: textfield; box-sizing: border-box; }
+        .kg-input::-webkit-inner-spin-button, .kg-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+        .kg-input:focus { border-color: var(--primary); }
+        .kg-unit-tag { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 0.78rem; font-weight: 700; color: var(--text3); pointer-events: none; }
+        .kg-slider { width: 100%; margin-bottom: 6px; -webkit-appearance: none; appearance: none; height: 6px; border-radius: 4px; background: linear-gradient(to right, var(--primary) 0%, var(--primary) 10%, var(--border) 10%, var(--border) 100%); outline: none; cursor: pointer; }
+        .kg-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--primary); cursor: pointer; border: 3px solid white; box-shadow: 0 1px 6px rgba(46,125,50,0.4); margin-top: -7px; }
+        .kg-slider::-webkit-slider-runnable-track { height: 6px; border-radius: 4px; }
+        .kg-slider::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--primary); cursor: pointer; border: 3px solid white; box-shadow: 0 1px 6px rgba(46,125,50,0.4); }
+        .kg-slider::-moz-range-track { height: 6px; border-radius: 4px; background: var(--border); }
+        .kg-slider::-moz-range-progress { background: var(--primary); border-radius: 4px; }
+        .kg-slider-labels { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--text3); margin-bottom: 12px; }
+        .kg-price-summary { background: var(--surface); border-radius: 8px; border: 1px solid var(--border); overflow: hidden; }
+        .kg-summary-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; font-size: 0.83rem; border-bottom: 1px solid var(--border); }
+        .kg-summary-row:last-child { border-bottom: none; font-size: 0.95rem; font-weight: 700; background: var(--primary-pale); }
+        .kg-summary-label { color: var(--text3); }
+        .kg-summary-value { font-weight: 600; color: var(--text); }
+        .kg-summary-row:last-child .kg-summary-value { color: var(--primary-dark); font-size: 1.05rem; }
+
+        /* Delivery Info */
+        .delivery-card {
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 18px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+        }
+        .delivery-card-title { font-weight: 700; font-size: 0.9rem; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+        .delivery-card-title i { color: var(--primary); }
+        .delivery-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+        .delivery-item:last-child { border-bottom: none; }
+        .delivery-icon { width: 36px; height: 36px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; }
+        .delivery-label { font-size: 0.88rem; font-weight: 600; }
+        .delivery-sub { font-size: 0.78rem; color: var(--text3); margin-top: 1px; }
+
+        /* Reviews */
+        .reviews-card {
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+        }
+        .reviews-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .reviews-title { font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 1rem; }
+        .review-item { padding: 14px 0; border-bottom: 1px solid var(--border); }
+        .review-item:last-child { border-bottom: none; }
+        .review-top { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+        .review-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--primary-pale); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.88rem; color: var(--primary); flex-shrink: 0; }
+        .review-name { font-weight: 600; font-size: 0.88rem; }
+        .review-date { font-size: 0.75rem; color: var(--text3); }
+        .review-stars { display: flex; gap: 2px; margin-left: auto; }
+        .review-text { font-size: 0.85rem; color: var(--text2); line-height: 1.6; margin-left: 44px; }
+
+        /* Toast */
+        .toast { position: fixed; bottom: 24px; right: 24px; background: var(--primary-dark); color: white; padding: 12px 20px; border-radius: 10px; font-size: 0.88rem; font-weight: 600; z-index: 9999; display: none; align-items: center; gap: 8px; box-shadow: var(--shadow-md); }
+        .toast.show { display: flex; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Similar Products */
+        .similar-section { max-width: 1200px; margin: 0 auto 40px; padding: 0 32px; }
+        .similar-title { font-family: 'Outfit', sans-serif; font-size: 1.2rem; font-weight: 700; margin-bottom: 16px; }
+        .similar-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+        .similar-card { background: var(--surface); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); box-shadow: var(--shadow); cursor: pointer; transition: all 0.2s; }
+        .similar-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+        .similar-img { width: 100%; height: 120px; object-fit: cover; }
+        .similar-info { padding: 12px; }
+        .similar-name { font-weight: 600; font-size: 0.88rem; margin-bottom: 4px; }
+        .similar-price { color: var(--primary); font-weight: 700; font-size: 0.9rem; }
+
+        @media (max-width: 900px) {
+            .page-grid { grid-template-columns: 1fr; }
+            .similar-grid { grid-template-columns: repeat(2, 1fr); }
+            .breadcrumb, .page-grid, .similar-section { padding: 0 16px; }
+            .topbar { padding: 12px 16px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Cart Overlay & Sidebar -->
+<div class="cart-overlay" id="cartOverlay" onclick="closeCart()"></div>
+<div class="cart-sidebar" id="cartSidebar">
+    <div class="cart-sidebar-header">
+        <div class="cart-sidebar-title"><i class="ri-shopping-cart-2-fill"></i> My Cart</div>
+        <button class="cart-close-btn" onclick="closeCart()"><i class="ri-close-line"></i></button>
+    </div>
+    <div class="cart-items-list" id="cartItemsList"></div>
+    <div class="cart-footer" id="cartFooter" style="display:none;">
+        <div class="cart-summary-row"><span>Subtotal</span><span id="cartSubtotal">₹0</span></div>
+        <div class="cart-summary-row"><span>Delivery</span><span>₹30</span></div>
+        <div class="cart-total-row"><span>Total</span><span id="cartTotal">₹0</span></div>
+        <button class="cart-checkout-btn" onclick="window.location.href='index.html'"><i class="ri-shopping-bag-3-line"></i> Proceed to Checkout</button>
+        <button class="cart-continue-btn" onclick="closeCart()">← Continue Shopping</button>
+    </div>
+</div>
+
+<!-- Topbar -->
+<div class="topbar">
+    <a href="index.html" class="topbar-logo"><i class="ri-leaf-fill"></i> AgriFresh</a>
+    <div style="display:flex;align-items:center;gap:10px;">
+        <button class="cart-btn-top" onclick="openCart()">
+            <i class="ri-shopping-cart-2-line"></i>
+            <span id="cartCountPD">0</span> items
+            <span class="cart-btn-badge" id="cartBadge" style="display:none;">0</span>
+        </button>
+        <a href="index.html" class="back-btn"><i class="ri-arrow-left-line"></i> Back to Store</a>
+    </div>
+</div>
+
+<!-- Breadcrumb -->
+<div class="breadcrumb">
+    <a href="index.html">Home</a>
+    <i class="ri-arrow-right-s-line"></i>
+    <a href="index.html" id="breadcrumbCat">Vegetables</a>
+    <i class="ri-arrow-right-s-line"></i>
+    <span id="breadcrumbName">Product</span>
+</div>
+
+<!-- Main Grid -->
+<div class="page-grid">
+
+    <!-- LEFT COLUMN -->
+    <div class="left-col">
+
+        <!-- Product Image -->
+        <div class="image-card">
+            <img id="mainProductImg" src="" alt="Product" class="product-main-img" onclick="openImageZoom()">
+            <div class="img-badges" id="imgBadges"></div>
+            <button class="img-wishlist" id="wishlistBtn" onclick="toggleWishlist()"><i class="ri-heart-line"></i></button>
+            <div class="thumb-strip" id="thumbStrip"></div>
+        </div>
+
+        <!-- Map Card -->
+        <div class="map-card">
+            <div class="map-header">
+                <div class="map-title"><i class="ri-map-pin-2-fill"></i> Farm Location</div>
+                <div class="map-location-text" id="mapLocationText">Loading...</div>
+            </div>
+            <div id="productMap"></div>
+
+            <!-- Visit Shop Section -->
+            <div style="padding:0;background:var(--surface);border-top:2px solid var(--primary-pale);">
+
+                <!-- Shop Header -->
+                <div style="padding:16px 18px 12px;display:flex;align-items:center;gap:14px;">
+                    <div style="width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,var(--primary-pale),#c8e6c9);display:flex;align-items:center;justify-content:center;font-size:1.7rem;flex-shrink:0;border:2px solid var(--border);">🌾</div>
+                    <div style="flex:1;">
+                        <div style="font-family:'Outfit',sans-serif;font-weight:800;font-size:1rem;color:var(--text);" id="shopName">Farm Name</div>
+                        <div style="display:flex;align-items:center;gap:8px;margin-top:3px;flex-wrap:wrap;">
+                            <span style="font-size:0.78rem;color:var(--text3);display:flex;align-items:center;gap:3px;"><i class="ri-map-pin-line" style="color:var(--primary);"></i><span id="shopLocation">—</span></span>
+                            <span style="display:flex;align-items:center;gap:3px;">
+                                <span id="shopStars" style="font-size:0.78rem;color:var(--accent-dark);"></span>
+                                <span style="font-size:0.78rem;font-weight:700;color:var(--text);"><span id="shopRating">—</span>/5</span>
+                            </span>
+                            <span id="shopVerifiedBadge" style="display:none;background:var(--primary-pale);color:var(--primary);padding:2px 8px;border-radius:20px;font-size:0.7rem;font-weight:700;"><i class="ri-shield-check-fill"></i> Verified</span>
+                        </div>
+                    </div>
+                    <button onclick="openShopModal()" style="padding:9px 16px;background:var(--primary);color:white;border:none;border-radius:10px;font-size:0.82rem;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap;transition:background 0.2s;flex-shrink:0;" onmouseover="this.style.background='var(--primary-dark)'" onmouseout="this.style.background='var(--primary)'">
+                        <i class="ri-store-2-line"></i> Visit Shop
+                    </button>
+                </div>
+
+                <!-- Shop Stats -->
+                <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
+                    <div style="padding:10px 8px;text-align:center;border-right:1px solid var(--border);">
+                        <div style="font-size:0.65rem;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:3px;">Delivery</div>
+                        <div style="font-size:0.8rem;font-weight:700;color:var(--text);" id="shopDelivery">—</div>
+                    </div>
+                    <div style="padding:10px 8px;text-align:center;border-right:1px solid var(--border);">
+                        <div style="font-size:0.65rem;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:3px;">Distance</div>
+                        <div style="font-size:0.8rem;font-weight:700;color:var(--text);" id="shopDistance">—</div>
+                    </div>
+                    <div style="padding:10px 8px;text-align:center;border-right:1px solid var(--border);">
+                        <div style="font-size:0.65rem;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:3px;">Stock</div>
+                        <div style="font-size:0.8rem;font-weight:700;" id="shopStock">—</div>
+                    </div>
+                    <div style="padding:10px 8px;text-align:center;">
+                        <div style="font-size:0.65rem;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:3px;">Harvest</div>
+                        <div style="font-size:0.8rem;font-weight:700;color:var(--text);" id="shopHarvest">—</div>
+                    </div>
+                </div>
+
+                <!-- Map Link Row -->
+                <div style="padding:10px 16px;display:flex;justify-content:space-between;align-items:center;background:var(--surface2);">
+                    <span style="font-size:0.78rem;color:var(--text3);display:flex;align-items:center;gap:5px;"><i class="ri-map-pin-line" style="color:var(--primary);"></i><span id="mapAddress"></span></span>
+                    <a id="googleMapsLink" href="#" target="_blank" style="font-size:0.78rem;color:var(--primary);font-weight:700;display:flex;align-items:center;gap:4px;text-decoration:none;">
+                        <i class="ri-map-2-line"></i> Open in Google Maps
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Shop Modal -->
+        <div id="shopModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:500;align-items:center;justify-content:center;" onclick="if(event.target===this)closeShopModal()">
+            <div style="background:white;border-radius:18px;width:min(95vw,480px);max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.2);">
+                <!-- Modal Header -->
+                <div style="background:linear-gradient(135deg,var(--primary-dark),var(--primary));padding:24px;border-radius:18px 18px 0 0;position:relative;">
+                    <button onclick="closeShopModal()" style="position:absolute;top:14px;right:14px;background:rgba(255,255,255,0.2);border:none;color:white;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:1.1rem;display:flex;align-items:center;justify-content:center;">✕</button>
+                    <div style="display:flex;align-items:center;gap:14px;">
+                        <div style="width:56px;height:56px;border-radius:14px;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:2rem;">🌾</div>
+                        <div>
+                            <div style="font-family:'Outfit',sans-serif;font-weight:800;font-size:1.2rem;color:white;" id="modalShopName">—</div>
+                            <div style="font-size:0.82rem;color:rgba(255,255,255,0.8);margin-top:2px;" id="modalShopLocation">—</div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Modal Body -->
+                <div style="padding:20px;">
+                    <!-- Rating -->
+                    <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--border);">
+                        <span id="modalStars" style="font-size:1.1rem;color:var(--accent-dark);"></span>
+                        <span style="font-weight:700;" id="modalRating">—</span>
+                        <span style="color:var(--text3);font-size:0.85rem;">(42 reviews)</span>
+                        <span id="modalVerified" style="display:none;margin-left:auto;background:var(--primary-pale);color:var(--primary);padding:3px 10px;border-radius:20px;font-size:0.75rem;font-weight:700;"><i class="ri-shield-check-fill"></i> Verified</span>
+                    </div>
+                    <!-- Shop Details -->
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px;">
+                        <div style="background:var(--surface2);border-radius:10px;padding:14px;">
+                            <div style="font-size:0.72rem;color:var(--text3);font-weight:700;text-transform:uppercase;margin-bottom:5px;"><i class="ri-map-pin-line"></i> Location</div>
+                            <div style="font-weight:600;font-size:0.88rem;" id="modalLocation">—</div>
+                        </div>
+                        <div style="background:var(--surface2);border-radius:10px;padding:14px;">
+                            <div style="font-size:0.72rem;color:var(--text3);font-weight:700;text-transform:uppercase;margin-bottom:5px;"><i class="ri-route-line"></i> Distance</div>
+                            <div style="font-weight:600;font-size:0.88rem;" id="modalDistance">—</div>
+                        </div>
+                        <div style="background:var(--surface2);border-radius:10px;padding:14px;">
+                            <div style="font-size:0.72rem;color:var(--text3);font-weight:700;text-transform:uppercase;margin-bottom:5px;"><i class="ri-truck-line"></i> Delivery</div>
+                            <div style="font-weight:600;font-size:0.88rem;" id="modalDelivery">—</div>
+                        </div>
+                        <div style="background:var(--surface2);border-radius:10px;padding:14px;">
+                            <div style="font-size:0.72rem;color:var(--text3);font-weight:700;text-transform:uppercase;margin-bottom:5px;"><i class="ri-calendar-line"></i> Harvest</div>
+                            <div style="font-weight:600;font-size:0.88rem;" id="modalHarvest">—</div>
+                        </div>
+                    </div>
+                    <!-- About -->
+                    <div style="background:var(--primary-pale);border-radius:10px;padding:14px;margin-bottom:18px;">
+                        <div style="font-weight:700;font-size:0.88rem;color:var(--primary-dark);margin-bottom:6px;"><i class="ri-information-line"></i> About this Farm</div>
+                        <div style="font-size:0.84rem;color:var(--text2);line-height:1.6;" id="modalAbout">Fresh produce sourced directly from verified local farmers using sustainable practices.</div>
+                    </div>
+                    <!-- Actions -->
+                    <div style="display:flex;gap:10px;">
+                        <a id="modalGoogleMaps" href="#" target="_blank" style="flex:1;padding:12px;background:var(--primary);color:white;border:none;border-radius:10px;font-weight:700;font-size:0.88rem;cursor:pointer;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;">
+                            <i class="ri-map-2-line"></i> View on Google Maps
+                        </a>
+                        <button onclick="closeShopModal()" style="flex:1;padding:12px;background:var(--surface2);color:var(--text2);border:1.5px solid var(--border);border-radius:10px;font-weight:700;font-size:0.88rem;cursor:pointer;">
+                            Close
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div class="right-col">
+
+        <!-- Product Info Card -->
+        <div class="info-card">
+            <div class="product-category-badge" id="pdCategory">Category</div>
+            <div class="product-name" id="pdName">Product Name</div>
+
+            <div class="product-price-row">
+                <div class="product-price" id="pdPrice">₹0</div>
+                <div class="product-old-price" id="pdOldPrice" style="display:none;"></div>
+                <div class="product-unit" id="pdUnit">per unit</div>
+            </div>
+            <div id="pdSavings" style="display:none;" class="product-savings"><i class="ri-price-tag-3-line"></i> You save ₹0</div>
+
+            <!-- Rating -->
+            <div class="rating-row">
+                <div class="stars" id="pdStars"></div>
+                <div class="rating-score" id="pdRatingScore">4.5</div>
+                <div class="rating-count">(42 reviews)</div>
+                <div class="verified-badge" id="pdVerified" style="display:none;"><i class="ri-shield-check-fill"></i> Verified Farm</div>
+            </div>
+
+            <!-- Info Grid -->
+            <div class="info-grid">
+                <div class="info-item">
+                    <div class="info-item-label">Farmer</div>
+                    <div class="info-item-value"><i class="ri-user-3-line"></i><span id="pdFarmer">—</span></div>
+                </div>
+                <div class="info-item">
+                    <div class="info-item-label">Location</div>
+                    <div class="info-item-value"><i class="ri-map-pin-line"></i><span id="pdLocation">—</span></div>
+                </div>
+                <div class="info-item">
+                    <div class="info-item-label">Harvest Date</div>
+                    <div class="info-item-value"><i class="ri-calendar-check-line"></i><span id="pdHarvest">—</span></div>
+                </div>
+                <div class="info-item">
+                    <div class="info-item-label">Delivery</div>
+                    <div class="info-item-value"><i class="ri-truck-line"></i><span id="pdDelivery">—</span></div>
+                </div>
+                <div class="info-item">
+                    <div class="info-item-label">Stock</div>
+                    <div class="info-item-value" id="pdStock"><i class="ri-checkbox-circle-line"></i>In Stock</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-item-label">Distance</div>
+                    <div class="info-item-value"><i class="ri-route-line"></i><span id="pdDistance">—</span></div>
+                </div>
+            </div>
+
+            <!-- Description -->
+            <div class="desc-section">
+                <div class="desc-title">About this product</div>
+                <div class="desc-text" id="pdDescription">Fresh, farm-grown produce delivered directly to your doorstep. Sourced from verified local farmers using sustainable practices.</div>
+            </div>
+
+            <!-- Features -->
+            <div class="features-list">
+                <div class="feature-item"><i class="ri-shield-check-line"></i> 100% Quality Guarantee</div>
+                <div class="feature-item"><i class="ri-arrow-go-back-line"></i> Easy Return & Refund within 24 hours</div>
+                <div class="feature-item" id="pdOrganicFeature" style="display:none;"><i class="ri-leaf-line"></i> Certified Organic Product</div>
+                <div class="feature-item" id="pdVerifiedFeature" style="display:none;"><i class="ri-medal-line"></i> Verified Farm & Seller</div>
+            </div>
+
+            <!-- Quantity & Cart Section -->
+            <div class="cart-section">
+                <div class="qty-label" style="font-size:0.9rem;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:6px;"><i class="ri-scales-3-line" style="color:var(--primary);"></i> Select Quantity</div>
+
+                <div class="kg-selector">
+                    <!-- Unit Toggle -->
+                    <div class="unit-toggle-row">
+                        <button class="unit-toggle-btn active" id="btnKg" onclick="setWeightUnit('kg')">kg</button>
+                        <button class="unit-toggle-btn" id="btnG" onclick="setWeightUnit('g')">gram</button>
+                    </div>
+
+                    <!-- Stepper + Input -->
+                    <div class="kg-stepper">
+                        <button class="kg-step-btn" onclick="stepWeight(-1)">−</button>
+                        <div class="kg-input-wrap">
+                            <input type="number" class="kg-input" id="weightInput" value="1" min="0.1" step="0.1" oninput="onWeightInput()" />
+                            <span class="kg-unit-tag" id="weightUnitTag">kg</span>
+                        </div>
+                        <button class="kg-step-btn" onclick="stepWeight(1)">+</button>
+                    </div>
+
+                    <!-- Slider -->
+                    <input type="range" class="kg-slider" id="weightSlider" min="100" max="10000" step="100" value="1000" oninput="onSliderChange()" />
+                    <div class="kg-slider-labels">
+                        <span id="sliderMinLabel">100g</span>
+                        <span id="sliderMidLabel">5kg</span>
+                        <span id="sliderMaxLabel">10kg</span>
+                    </div>
+
+                    <!-- Price Summary -->
+                    <div class="kg-price-summary">
+                        <div class="kg-summary-row">
+                            <span class="kg-summary-label">Weight</span>
+                            <span class="kg-summary-value" id="summaryWeight">1 kg</span>
+                        </div>
+                        <div class="kg-summary-row">
+                            <span class="kg-summary-label">Rate</span>
+                            <span class="kg-summary-value" id="summaryRate">₹0 / kg</span>
+                        </div>
+                        <div class="kg-summary-row">
+                            <span class="kg-summary-label">Total Price</span>
+                            <span class="kg-summary-value" id="summaryTotal">₹0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cart Buttons -->
+                <div class="cart-btns">
+                    <button class="add-cart-btn" id="addCartBtn" onclick="addToCartPD()">
+                        <i class="ri-shopping-cart-2-line"></i> Add to Cart
+                    </button>
+                    <button class="buy-now-btn" onclick="buyNow()">
+                        <i class="ri-zap-line"></i> Buy Now
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px;">
+            <!-- Delivery Info -->
+            <div class="delivery-card" style="margin: 0; height: 100%;">
+                <div class="delivery-card-title"><i class="ri-truck-line"></i> Delivery & Returns</div>
+                <div class="delivery-item">
+                    <div class="delivery-icon" style="background:#e8f5e9;color:#2e7d32;"><i class="ri-truck-line"></i></div>
+                    <div><div class="delivery-label">Fast Delivery</div><div class="delivery-sub">Delivered within 2-4 hours of ordering</div></div>
+                    <div style="margin-left:auto;font-weight:700;color:var(--primary);font-size:0.85rem;">₹30</div>
+                </div>
+                <div class="delivery-item">
+                    <div class="delivery-icon" style="background:#e8f5e9;color:#2e7d32;"><i class="ri-store-2-line"></i></div>
+                    <div><div class="delivery-label">Free Pickup</div><div class="delivery-sub">Pick up from farm or nearby hub</div></div>
+                    <div style="margin-left:auto;font-weight:700;color:var(--primary);font-size:0.85rem;">FREE</div>
+                </div>
+                <div class="delivery-item">
+                    <div class="delivery-icon" style="background:#fff3e0;color:#e65100;"><i class="ri-arrow-go-back-line"></i></div>
+                    <div><div class="delivery-label">Easy Returns</div><div class="delivery-sub">Return within 24 hours if not satisfied</div></div>
+                </div>
+                <div class="delivery-item">
+                    <div class="delivery-icon" style="background:#eff6ff;color:#1d4ed8;"><i class="ri-secure-payment-line"></i></div>
+                    <div><div class="delivery-label">Secure Payment</div><div class="delivery-sub">UPI, Card, Cash on Delivery</div></div>
+                </div>
+            </div>
+
+            <!-- Reviews -->
+            <div class="reviews-card" style="margin: 0; height: 100%;">
+                <div class="reviews-header">
+                    <div class="reviews-title">Customer Reviews</div>
+                    <div style="font-size:0.8rem;color:var(--text3);">Based on 42 reviews</div>
+                </div>
+                <div id="reviewsList"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Similar Products -->
+<div class="similar-section">
+    <div class="similar-title">🌿 Similar Products</div>
+    <div class="similar-grid" id="similarGrid"></div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"><i class="ri-checkbox-circle-fill"></i><span id="toastMsg"></span></div>
+
+<script>
+// --- Get product ID from URL ---
+const params = new URLSearchParams(window.location.search);
+const productId = parseInt(params.get('id')) || 1;
+
+// --- Product Database (same as main site) ---
+const products = [
+    { id:1, name:'Farm Fresh Tomatoes', price:40, unit:'1 kg', discountPercent:10, lastWeekPrice:45, category:'Vegetables', img:'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=800&q=80', farmerName:'Ramesh Kumar', location:'Pune, Maharashtra', quantity:50, harvestDate:'2026-03-02', deliveryOption:'Delivery/Pickup', isOrganic:false, isVerified:true, rating:4.8, isFreshToday:true, distanceToUser:12 },
+    { id:2, name:'Organic Potatoes', price:35, unit:'1 kg', discountPercent:0, lastWeekPrice:30, category:'Vegetables', img:'https://images.unsplash.com/photo-1518977676601-b53f82aba655?w=800&q=80', farmerName:'Suresh Patil', location:'Nashik, Maharashtra', quantity:100, harvestDate:'2026-02-28', deliveryOption:'Delivery', isOrganic:true, isVerified:true, rating:4.5, isFreshToday:false, distanceToUser:15 },
+    { id:3, name:'Crunchy Carrots', price:60, unit:'500 g', discountPercent:5, lastWeekPrice:65, category:'Root Vegetables', img:'https://images.unsplash.com/photo-1598170845058-32b9d6a5da37?w=800&q=80', farmerName:'Alok Singh', location:'Ooty, Tamil Nadu', quantity:30, harvestDate:'2026-03-01', deliveryOption:'Delivery', isOrganic:false, isVerified:false, rating:4.2, isFreshToday:false, distanceToUser:12 },
+    { id:5, name:'Kashmiri Apples', price:150, unit:'4 pcs', discountPercent:10, lastWeekPrice:160, category:'Fruits', img:'https://t3.ftcdn.net/jpg/03/65/42/50/360_F_365425033_a784kwTej2206ryyEceaBSTnlFjZuq9L.jpg', farmerName:'Tariq Ali', location:'Srinagar, J&K', quantity:200, harvestDate:'2026-02-25', deliveryOption:'Delivery', isOrganic:true, isVerified:true, rating:4.9, isFreshToday:false, distanceToUser:1500 },
+    { id:6, name:'Robusta Bananas', price:50, unit:'6 pcs', discountPercent:0, lastWeekPrice:48, category:'Fruits', img:'https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?w=800&q=80', farmerName:'Vijay Naik', location:'Jalgaon, Maharashtra', quantity:150, harvestDate:'2026-03-02', deliveryOption:'Delivery/Pickup', isOrganic:false, isVerified:false, rating:4.1, isFreshToday:true, distanceToUser:8 },
+    { id:7, name:'Alphonso Mangoes', price:400, unit:'1 Dozen', discountPercent:5, lastWeekPrice:420, category:'Fruits', img:'https://images.unsplash.com/photo-1553279768-865429fa0078?w=800&q=80', farmerName:'Devgad Farms', location:'Ratnagiri, Maharashtra', quantity:50, harvestDate:'2026-03-01', deliveryOption:'Delivery', isOrganic:true, isVerified:true, rating:5.0, isFreshToday:false, distanceToUser:14 },
+    { id:8, name:'Nagpur Oranges', price:120, unit:'1 kg', discountPercent:15, lastWeekPrice:140, category:'Fruits', img:'https://images.unsplash.com/photo-1611080626919-7cf5a9dbab5b?w=800&q=80', farmerName:'Citrus Co.', location:'Nagpur, Maharashtra', quantity:80, harvestDate:'2026-03-02', deliveryOption:'Delivery/Pickup', isOrganic:false, isVerified:true, rating:4.7, isFreshToday:true, distanceToUser:9 },
+    { id:9, name:'Premium Dragon Fruit', price:250, unit:'2 pcs', discountPercent:10, lastWeekPrice:280, category:'Exotic Fruits', img:'https://img.freepik.com/premium-photo/beautiful-watercolor-drawing-dragonfruit-white-background-minimalist-style-generative-ai_864588-3894.jpg', farmerName:'Exotic Greens', location:'Pune, Maharashtra', quantity:20, harvestDate:'2026-03-02', deliveryOption:'Delivery', isOrganic:true, isVerified:true, rating:4.8, isFreshToday:true, distanceToUser:10 },
+    { id:10, name:'Hass Avocados', price:300, unit:'2 pcs', discountPercent:0, lastWeekPrice:300, category:'Exotic Fruits', img:'https://images.unsplash.com/photo-1523049673857-eb18f1d7b578?w=800&q=80', farmerName:'Global Farms', location:'Mumbai, Maharashtra', quantity:50, harvestDate:'2026-02-28', deliveryOption:'Delivery', isOrganic:false, isVerified:true, rating:4.6, isFreshToday:false, distanceToUser:25 },
+    { id:12, name:'Kiwi Box', price:200, unit:'3 pcs', discountPercent:5, lastWeekPrice:210, category:'Exotic Fruits', img:'https://thumbs.dreamstime.com/b/kiwi-fruit-box-wooden-filled-380156179.jpg', farmerName:'Global Farms', location:'Mumbai, Maharashtra', quantity:30, harvestDate:'2026-02-25', deliveryOption:'Delivery', isOrganic:false, isVerified:true, rating:4.5, isFreshToday:false, distanceToUser:25 },
+    { id:13, name:'Hydroponic Cherry Tomatoes', price:120, unit:'250 g', discountPercent:0, lastWeekPrice:110, category:'Organic', img:'https://thumbs.dreamstime.com/b/hydroponic-tomatoes-ripening-vine-created-generative-ai-288669607.jpg', farmerName:'Urban Leaf', location:'Navi Mumbai', quantity:25, harvestDate:'2026-03-03', deliveryOption:'Delivery/Pickup', isOrganic:true, isVerified:true, rating:4.8, isFreshToday:true, distanceToUser:2 },
+    { id:14, name:'Organic Beetroot', price:80, unit:'500 g', discountPercent:10, lastWeekPrice:90, category:'Root Vegetables', img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQx2W9ahiMSJscz64rpqAmoJBRaRBNW4Vi4_w&s', farmerName:'Suresh Patil', location:'Nashik, Maharashtra', quantity:45, harvestDate:'2026-03-01', deliveryOption:'Delivery', isOrganic:true, isVerified:true, rating:4.6, isFreshToday:false, distanceToUser:15 },
+    { id:16, name:'Fresh Coriander', price:20, unit:'1 Bunch', discountPercent:0, lastWeekPrice:25, category:'Herbs', img:'https://i.guim.co.uk/img/media/3c877e09cca9e001abe9d867f09cde04c3a8599e/250_214_4646_2788/master/4646.jpg?width=1200&height=1200&quality=85&auto=format&fit=crop&s=83c6314b93da823a991a3294e2f37fb6', farmerName:'Local Farms', location:'Navi Mumbai', quantity:100, harvestDate:'2026-03-03', deliveryOption:'Delivery/Pickup', isOrganic:false, isVerified:false, rating:4.2, isFreshToday:true, distanceToUser:1 },
+    { id:17, name:'Baby Spinach', price:60, unit:'250 g', discountPercent:10, lastWeekPrice:65, category:'Leafy Vegetables', img:'https://images.unsplash.com/photo-1576045057995-568f588f82fb?w=800&q=80', farmerName:'Urban Leaf', location:'Navi Mumbai', quantity:40, harvestDate:'2026-03-03', deliveryOption:'Delivery/Pickup', isOrganic:true, isVerified:true, rating:4.8, isFreshToday:true, distanceToUser:2 },
+    { id:18, name:'Mint Leaves (Pudina)', price:15, unit:'1 Bunch', discountPercent:0, lastWeekPrice:15, category:'Herbs', img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT3AtlvemspgT0aEX7UV3warr48NluNYmBgBg&s', farmerName:'Local Farms', location:'Navi Mumbai', quantity:80, harvestDate:'2026-03-02', deliveryOption:'Delivery/Pickup', isOrganic:false, isVerified:false, rating:4.0, isFreshToday:false, distanceToUser:1 },
+    { id:22, name:'Watermelon', price:80, unit:'1 pc (~2.5kg)', discountPercent:0, lastWeekPrice:75, category:'Fruits', img:'https://images.unsplash.com/photo-1589984662646-e7b2e4962f18?w=800&q=80', farmerName:'Vijay Naik', location:'Jalgaon, Maharashtra', quantity:60, harvestDate:'2026-03-01', deliveryOption:'Delivery/Pickup', isOrganic:false, isVerified:false, rating:4.3, isFreshToday:false, distanceToUser:8 },
+    { id:23, name:'Blueberries', price:350, unit:'1 Box (125g)', discountPercent:20, lastWeekPrice:440, category:'Exotic Fruits', img:'https://images.unsplash.com/photo-1498557850523-fd3d118b962e?w=800&q=80', farmerName:'Pune Berry Co.', location:'Pune, Maharashtra', quantity:15, harvestDate:'2026-03-03', deliveryOption:'Delivery/Pickup', isOrganic:true, isVerified:true, rating:4.9, isFreshToday:true, distanceToUser:8 },
+    { id:24, name:'Hydroponic Lettuce', price:90, unit:'1 Head', discountPercent:15, lastWeekPrice:105, category:'Leafy Vegetables', img:'https://images.unsplash.com/photo-1622206151226-18ca2c9ab4a1?w=800&q=80', farmerName:'Urban Leaf', location:'Navi Mumbai', quantity:30, harvestDate:'2026-03-03', deliveryOption:'Delivery/Pickup', isOrganic:true, isVerified:true, rating:4.9, isFreshToday:true, distanceToUser:2 },
+    { id:25, name:'Red Radish', price:40, unit:'500 g', discountPercent:0, lastWeekPrice:40, category:'Root Vegetables', img:'https://images.unsplash.com/photo-1596485741697-3605e7146ce3?w=800&q=80', farmerName:'Kisan Farm', location:'Pune, Maharashtra', quantity:60, harvestDate:'2026-03-02', deliveryOption:'Delivery', isOrganic:true, isVerified:true, rating:4.3, isFreshToday:true, distanceToUser:10 },
+    { id:26, name:'Sweet Potato', price:50, unit:'1 kg', discountPercent:5, lastWeekPrice:55, category:'Root Vegetables', img:'https://img.freepik.com/premium-photo/sweet-potato-isolated-ideal-food-photography-cooking-nutrition-ai-generator_1138741-5485.jpg', farmerName:'Alok Singh', location:'Ooty, Tamil Nadu', quantity:80, harvestDate:'2026-02-28', deliveryOption:'Delivery/Pickup', isOrganic:false, isVerified:true, rating:4.6, isFreshToday:false, distanceToUser:12 },
+    { id:27, name:'Organic Ginger', price:120, unit:'250 g', discountPercent:10, lastWeekPrice:130, category:'Root Vegetables', img:'https://thumbs.dreamstime.com/b/organic-culinary-ginger-fresh-spicy-healthy-nutrition-eco-friendly-root-vegetable-herb-generated-ai-310862687.jpg', farmerName:'Suresh Patil', location:'Nashik, Maharashtra', quantity:30, harvestDate:'2026-03-01', deliveryOption:'Delivery', isOrganic:true, isVerified:true, rating:4.8, isFreshToday:true, distanceToUser:15 },
+    { id:28, name:'Garlic Bulbs', price:150, unit:'500 g', discountPercent:0, lastWeekPrice:140, category:'Root Vegetables', img:'https://cdn.pixabay.com/photo/2024/02/29/19/55/ai-generated-8605105_1280.jpg', farmerName:'Local Farms', location:'Navi Mumbai', quantity:150, harvestDate:'2026-02-20', deliveryOption:'Delivery/Pickup', isOrganic:false, isVerified:false, rating:4.1, isFreshToday:false, distanceToUser:2 },
+    { id:29, name:'White Onion', price:45, unit:'1 kg', discountPercent:5, lastWeekPrice:50, category:'Vegetables', img:'https://images.unsplash.com/photo-1620574387735-3624d75b2dfc?w=800&q=80', farmerName:'Ramesh Kumar', location:'Pune, Maharashtra', quantity:200, harvestDate:'2026-03-01', deliveryOption:'Delivery', isOrganic:false, isVerified:true, rating:4.4, isFreshToday:false, distanceToUser:12 },
+    { id:30, name:'Red Onion', price:35, unit:'1 kg', discountPercent:0, lastWeekPrice:30, category:'Vegetables', img:'https://img.freepik.com/premium-photo/red-onions-spicesgenerative-ai_841229-13566.jpg', farmerName:'Ramesh Kumar', location:'Pune, Maharashtra', quantity:300, harvestDate:'2026-02-28', deliveryOption:'Delivery/Pickup', isOrganic:false, isVerified:true, rating:4.2, isFreshToday:false, distanceToUser:12 },
+    { id:31, name:'Turnip', price:40, unit:'500 g', discountPercent:10, lastWeekPrice:45, category:'Root Vegetables', img:'https://thumbs.dreamstime.com/b/fresh-turnips-green-tops-wooden-generated-ai-still-life-photograph-whole-rustic-board-some-white-others-purple-378161244.jpg', farmerName:'Suresh Patil', location:'Nashik, Maharashtra', quantity:40, harvestDate:'2026-03-02', deliveryOption:'Delivery', isOrganic:true, isVerified:true, rating:4.5, isFreshToday:true, distanceToUser:15 },
+    { id:32, name:'Fenugreek (Methi)', price:25, unit:'1 Bunch', discountPercent:0, lastWeekPrice:20, category:'Leafy Vegetables', img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQA8SAWpDV5sH9ATCMhbqeDpccwUL40DPNJUA&s', farmerName:'Local Farms', location:'Navi Mumbai', quantity:150, harvestDate:'2026-03-03', deliveryOption:'Delivery/Pickup', isOrganic:false, isVerified:false, rating:4.1, isFreshToday:true, distanceToUser:3 },
+    { id:36, name:'Spring Onion', price:40, unit:'250 g', discountPercent:10, lastWeekPrice:45, category:'Leafy Vegetables', img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQkBAtoDcJoRZCsXRPuXHp5nqWCh5ltKvVfSA&s', farmerName:'Suresh Patil', location:'Nashik, Maharashtra', quantity:80, harvestDate:'2026-03-03', deliveryOption:'Delivery', isOrganic:true, isVerified:true, rating:4.7, isFreshToday:true, distanceToUser:15 },
+    { id:38, name:'Green Peas', price:60, unit:'500 g', discountPercent:5, lastWeekPrice:65, category:'Vegetables', img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQD7aeKo7pssgMzVB7jXXcySU_i0XHxuzbIPQ&s', farmerName:'Kisan Farm', location:'Pune, Maharashtra', quantity:70, harvestDate:'2026-03-02', deliveryOption:'Delivery', isOrganic:true, isVerified:true, rating:4.8, isFreshToday:true, distanceToUser:10 },
+    { id:39, name:'Cauliflower', price:40, unit:'1 pc', discountPercent:0, lastWeekPrice:35, category:'Vegetables', img:'https://images.unsplash.com/photo-1568584711075-3d021a7c3ca3?w=800&q=80', farmerName:'Ramesh Kumar', location:'Pune, Maharashtra', quantity:90, harvestDate:'2026-03-01', deliveryOption:'Delivery/Pickup', isOrganic:false, isVerified:true, rating:4.5, isFreshToday:false, distanceToUser:12 },
+    { id:40, name:'Ladies Finger (Bhindi)', price:45, unit:'500 g', discountPercent:10, lastWeekPrice:50, category:'Vegetables', img:'https://img.freepik.com/premium-photo/okra-ladies-fingers-bhindi-lady-finger-group-green-vegetables_665346-149681.jpg', farmerName:'Suresh Patil', location:'Nashik, Maharashtra', quantity:60, harvestDate:'2026-03-03', deliveryOption:'Delivery', isOrganic:true, isVerified:true, rating:4.6, isFreshToday:true, distanceToUser:15 },
+    { id:41, name:'Brinjal (Eggplant)', price:35, unit:'500 g', discountPercent:0, lastWeekPrice:40, category:'Vegetables', img:'https://img.freepik.com/premium-photo/brinjal-eggplant-photo-indoor-studio-professional-advertising-food-photography_920594-29063.jpg', farmerName:'Alok Singh', location:'Ooty, Tamil Nadu', quantity:40, harvestDate:'2026-02-28', deliveryOption:'Delivery', isOrganic:false, isVerified:false, rating:4.2, isFreshToday:false, distanceToUser:12 },
+    { id:42, name:'Bottle Gourd', price:30, unit:'1 pc', discountPercent:0, lastWeekPrice:30, category:'Vegetables', img:'https://media.istockphoto.com/id/1194258667/photo/bottle-gourd-for-sale-in-market.jpg?s=612x612&w=0&k=20&c=sNSrJ3u5V4Q83pctJnz4qBNw751nxw5tE2d57RNv_Hs=', farmerName:'Local Farms', location:'Navi Mumbai', quantity:50, harvestDate:'2026-03-02', deliveryOption:'Delivery/Pickup', isOrganic:false, isVerified:false, rating:4.0, isFreshToday:false, distanceToUser:4 },
+    { id:43, name:'Green Chilli', price:20, unit:'100 g', discountPercent:0, lastWeekPrice:15, category:'Vegetables', img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT9rVu3Qvfez93hrACdcjoVuVE6rx6WcfHOLQ&s', farmerName:'Local Farms', location:'Navi Mumbai', quantity:200, harvestDate:'2026-03-03', deliveryOption:'Delivery/Pickup', isOrganic:false, isVerified:false, rating:4.3, isFreshToday:true, distanceToUser:3 },
+    { id:44, name:'Lemon', price:50, unit:'6 pcs', discountPercent:5, lastWeekPrice:55, category:'Fruits', img:'https://t3.ftcdn.net/jpg/06/09/74/68/360_F_609746864_cMRrf5iSOjs5sWoVbt9Waufc7KtelSPw.jpg', farmerName:'Citrus Co.', location:'Nagpur, Maharashtra', quantity:150, harvestDate:'2026-03-01', deliveryOption:'Delivery', isOrganic:true, isVerified:true, rating:4.8, isFreshToday:false, distanceToUser:9 },
+    { id:45, name:'Pomegranate', price:180, unit:'1 kg', discountPercent:10, lastWeekPrice:200, category:'Fruits', img:'https://hips.hearstapps.com/hmg-prod/images/close-up-of-pomegranates-on-table-royalty-free-image-1701801291.jpg?crop=0.659xw:0.990xh;0.147xw,0&resize=1200:*', farmerName:'Suresh Patil', location:'Nashik, Maharashtra', quantity:50, harvestDate:'2026-03-02', deliveryOption:'Delivery', isOrganic:true, isVerified:true, rating:4.9, isFreshToday:true, distanceToUser:15 },
+    { id:46, name:'Papaya', price:60, unit:'1 pc (~1.5kg)', discountPercent:0, lastWeekPrice:55, category:'Fruits', img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSGrWmUSs9X2Pbpu_0spF75TW_UJmNJwC_M0g&s', farmerName:'Vijay Naik', location:'Jalgaon, Maharashtra', quantity:40, harvestDate:'2026-03-01', deliveryOption:'Delivery/Pickup', isOrganic:false, isVerified:false, rating:4.4, isFreshToday:false, distanceToUser:8 },
+    { id:47, name:'Guava', price:80, unit:'1 kg', discountPercent:15, lastWeekPrice:95, category:'Fruits', img:'https://cdn.pixabay.com/photo/2024/03/07/20/48/ai-generated-8619289_1280.jpg', farmerName:'Ramesh Kumar', location:'Pune, Maharashtra', quantity:80, harvestDate:'2026-03-02', deliveryOption:'Delivery/Pickup', isOrganic:false, isVerified:true, rating:4.5, isFreshToday:true, distanceToUser:12 },
+    { id:48, name:'Zucchini (Green/Yellow)', price:150, unit:'500 g', discountPercent:10, lastWeekPrice:170, category:'Exotic Fruits', img:'https://t3.ftcdn.net/jpg/14/71/40/00/360_F_1471400090_FboaEB3q1V7ekexb30T968PbCUcJzoR0.jpg', farmerName:'Urban Leaf', location:'Navi Mumbai', quantity:30, harvestDate:'2026-03-02', deliveryOption:'Delivery/Pickup', isOrganic:true, isVerified:true, rating:4.7, isFreshToday:true, distanceToUser:2 },
+    { id:50, name:'Red/Yellow Bell Peppers', price:180, unit:'500 g', discountPercent:15, lastWeekPrice:210, category:'Exotic Fruits', img:'https://static.vecteezy.com/system/resources/thumbnails/033/133/076/small/ai-generative-red-orange-and-yellow-bell-peppers-with-green-leaves-on-wooden-background-photo.jpg', farmerName:'Exotic Greens', location:'Pune, Maharashtra', quantity:50, harvestDate:'2026-03-03', deliveryOption:'Delivery', isOrganic:true, isVerified:true, rating:4.9, isFreshToday:true, distanceToUser:10 },
+    { id:51, name:'Mushrooms (Button)', price:80, unit:'1 Pack (200g)', discountPercent:0, lastWeekPrice:80, category:'Exotic Fruits', img:'https://thumbs.dreamstime.com/b/button-mushrooms-dropping-onto-wooden-plate-slow-motion-button-mushrooms-dropping-onto-wooden-plate-slow-motion-ai-generated-399329514.jpg', farmerName:'Mushroom Farms', location:'Mumbai, Maharashtra', quantity:100, harvestDate:'2026-03-02', deliveryOption:'Delivery', isOrganic:false, isVerified:true, rating:4.6, isFreshToday:true, distanceToUser:20 },
+    { id:52, name:'Passion Fruit', price:400, unit:'1 kg', discountPercent:10, lastWeekPrice:450, category:'Exotic Fruits', img:'https://img.freepik.com/free-photo/digital-art-fruit-illustration_23-2151773094.jpg?semt=ais_rp_progressive&w=740&q=80', farmerName:'Global Farms', location:'Mumbai, Maharashtra', quantity:15, harvestDate:'2026-02-28', deliveryOption:'Delivery', isOrganic:false, isVerified:true, rating:4.7, isFreshToday:false, distanceToUser:25 },
+    { id:53, name:'Rambutan', price:350, unit:'500 g', discountPercent:0, lastWeekPrice:330, category:'Exotic Fruits', img:'https://thumbs.dreamstime.com/b/ai-generated-close-up-shot-rambutan-fruits-vibrant-red-skin-juicy-flesh-banana-leaves-image-captures-tropical-395446025.jpg', farmerName:'Global Farms', location:'Mumbai, Maharashtra', quantity:20, harvestDate:'2026-02-25', deliveryOption:'Delivery', isOrganic:false, isVerified:true, rating:4.5, isFreshToday:false, distanceToUser:25 },
+    { id:54, name:'Mangosteen', price:800, unit:'1 kg', discountPercent:20, lastWeekPrice:1000, category:'Exotic Fruits', img:'https://img.freepik.com/premium-photo/mangosteen-fruit-isolated-white-background-perfect-recipes-health-blogs-generative-ai_804788-102027.jpg', farmerName:'Global Farms', location:'Mumbai, Maharashtra', quantity:10, harvestDate:'2026-03-01', deliveryOption:'Delivery', isOrganic:true, isVerified:true, rating:5.0, isFreshToday:false, distanceToUser:25 },
+    { id:56, name:'Cherry Tomatoes (Yellow)', price:150, unit:'250 g', discountPercent:5, lastWeekPrice:160, category:'Exotic Fruits', img:'https://www.farmersstop.com/cdn/shop/products/28961891057747.jpg', farmerName:'Urban Leaf', location:'Navi Mumbai', quantity:25, harvestDate:'2026-03-02', deliveryOption:'Delivery/Pickup', isOrganic:true, isVerified:true, rating:4.9, isFreshToday:true, distanceToUser:2 },
+    { id:57, name:'Mulberries', price:200, unit:'1 Pack (200g)', discountPercent:10, lastWeekPrice:220, category:'Exotic Fruits', img:'https://thumbs.dreamstime.com/b/raw-organic-mulberry-generate-ai-health-dessert-food-309354838.jpg', farmerName:'Pune Berry Co.', location:'Pune, Maharashtra', quantity:30, harvestDate:'2026-03-03', deliveryOption:'Delivery/Pickup', isOrganic:true, isVerified:true, rating:4.6, isFreshToday:true, distanceToUser:8 },
+];
+
+// Location coordinates for map
+const locationCoords = {
+    'Pune, Maharashtra': [18.5204, 73.8567],
+    'Nashik, Maharashtra': [19.9975, 73.7898],
+    'Ooty, Tamil Nadu': [11.4064, 76.6932],
+    'Srinagar, J&K': [34.0837, 74.7973],
+    'Ratnagiri, Maharashtra': [16.9944, 73.3000],
+    'Navi Mumbai': [19.0330, 73.0297],
+    'Mumbai, Maharashtra': [19.0760, 72.8777],
+    'Jalgaon, Maharashtra': [21.0077, 75.5626],
+    'Nagpur, Maharashtra': [21.1458, 79.0882],
+};
+
+const product = products.find(p => p.id === productId) || products[0];
+if (!product) {
+    document.body.innerHTML = '<div style="text-align:center;padding:60px;"><h2>Product not found</h2><a href="index.html">← Back to Store</a></div>';
+}
+let qty = 1;
+let wishlisted = false;
+
+// --- Populate Page ---
+function populatePage() {
+    // Check if wishlisted
+    let globalWishlist = JSON.parse(localStorage.getItem('agri_wishlist') || '[]');
+    wishlisted = globalWishlist.includes(product.id);
+    const wBtn = document.getElementById('wishlistBtn');
+    if(wBtn) wBtn.innerHTML = wishlisted ? '<i class="ri-heart-fill" style="color:var(--danger)"></i>' : '<i class="ri-heart-line"></i>';
+
+    document.title = product.name + ' - AgriFresh';
+    document.getElementById('breadcrumbCat').textContent = product.category;
+    document.getElementById('breadcrumbName').textContent = product.name;
+    document.getElementById('pdCategory').textContent = product.category;
+    document.getElementById('pdName').textContent = product.name;
+    document.getElementById('pdPrice').textContent = '₹' + product.price;
+    document.getElementById('pdUnit').textContent = 'per ' + product.unit;
+    document.getElementById('pdFarmer').textContent = product.farmerName;
+    document.getElementById('pdLocation').textContent = product.location;
+    document.getElementById('pdHarvest').textContent = product.harvestDate;
+    document.getElementById('pdDelivery').textContent = product.deliveryOption;
+    document.getElementById('pdDistance').textContent = product.distanceToUser + ' km away';
+    document.getElementById('pdRatingScore').textContent = product.rating;
+
+    // Main image
+    document.getElementById('mainProductImg').src = product.img;
+
+    // Thumbnails
+    const thumbImages = [product.img, product.img + '&crop=entropy', product.img + '&crop=faces', product.img + '&crop=top'];
+    document.getElementById('thumbStrip').innerHTML = thumbImages.map((src, i) =>
+        `<img src="${src}" class="thumb ${i===0?'active':''}" onclick="switchImage(this, '${src}')">`
+    ).join('');
+
+    // Old price & savings
+    if (product.discountPercent > 0) {
+        const oldPrice = product.lastWeekPrice;
+        const saved = oldPrice - product.price;
+        document.getElementById('pdOldPrice').textContent = '₹' + oldPrice;
+        document.getElementById('pdOldPrice').style.display = 'block';
+        document.getElementById('pdSavings').style.display = 'inline-flex';
+        document.getElementById('pdSavings').innerHTML = `<i class="ri-price-tag-3-line"></i> You save ₹${saved} (${product.discountPercent}% off)`;
+    }
+
+    // Badges
+    const badges = [];
+    if (product.discountPercent > 0) badges.push(`<span class="img-badge badge-discount">${product.discountPercent}% OFF</span>`);
+    if (product.isOrganic) badges.push(`<span class="img-badge badge-organic">🌿 Organic</span>`);
+    if (product.isFreshToday) badges.push(`<span class="img-badge badge-fresh">⚡ Fresh Today</span>`);
+    document.getElementById('imgBadges').innerHTML = badges.join('');
+
+    // Stars
+    const fullStars = Math.floor(product.rating);
+    const hasHalf = product.rating % 1 >= 0.5;
+    let starsHtml = '';
+    for (let i = 0; i < 5; i++) {
+        if (i < fullStars) starsHtml += `<i class="ri-star-fill star"></i>`;
+        else if (i === fullStars && hasHalf) starsHtml += `<i class="ri-star-half-fill star"></i>`;
+        else starsHtml += `<i class="ri-star-line star empty"></i>`;
+    }
+    document.getElementById('pdStars').innerHTML = starsHtml;
+
+    // Verified
+    if (product.isVerified) {
+        document.getElementById('pdVerified').style.display = 'flex';
+        document.getElementById('pdVerifiedFeature').style.display = 'flex';
+    }
+    if (product.isOrganic) document.getElementById('pdOrganicFeature').style.display = 'flex';
+
+    // Stock
+    const stockEl = document.getElementById('pdStock');
+    if (product.quantity === 0) {
+        stockEl.innerHTML = `<i class="ri-close-circle-line" style="color:var(--danger)"></i><span style="color:var(--danger)">Out of Stock</span>`;
+        document.getElementById('addCartBtn').disabled = true;
+        document.getElementById('addCartBtn').style.opacity = '0.5';
+    } else if (product.quantity < 15) {
+        stockEl.innerHTML = `<i class="ri-alert-line" style="color:var(--warning)"></i><span style="color:var(--warning)">Only ${product.quantity} left!</span>`;
+    }
+
+    // Shop info
+    document.getElementById('shopName').textContent = product.farmerName;
+    document.getElementById('shopLocation').textContent = product.location;
+    document.getElementById('shopRating').textContent = product.rating;
+    const shopStarsEl = document.getElementById('shopStars');
+    if (shopStarsEl) {
+        const fullS = Math.floor(product.rating);
+        shopStarsEl.innerHTML = Array(5).fill(0).map((_,i) =>
+            `<i class="ri-star-${i < fullS ? 'fill' : 'line'}" style="font-size:0.85rem;"></i>`).join('');
+    }
+    const shopVerBadge = document.getElementById('shopVerifiedBadge');
+    if (shopVerBadge && product.isVerified) shopVerBadge.style.display = 'inline-flex';
+    document.getElementById('shopDelivery').textContent = product.deliveryOption;
+    document.getElementById('shopDistance').textContent = product.distanceToUser + ' km';
+    document.getElementById('shopHarvest').textContent = product.harvestDate;
+    const shopStockEl = document.getElementById('shopStock');
+    if (product.quantity === 0) {
+        shopStockEl.textContent = 'Out of Stock';
+        shopStockEl.style.color = 'var(--danger)';
+    } else if (product.quantity < 15) {
+        shopStockEl.textContent = 'Only ' + product.quantity + ' left';
+        shopStockEl.style.color = 'var(--warning)';
+    } else {
+        shopStockEl.textContent = product.quantity + ' units';
+        shopStockEl.style.color = 'var(--primary)';
+    }
+    document.getElementById('mapLocationText').textContent = product.location;
+    document.getElementById('mapAddress').textContent = product.location;
+    const coords2 = locationCoords[product.location] || [18.5204, 73.8567];
+    document.getElementById('googleMapsLink').href = `https://www.google.com/maps?q=${coords2[0]},${coords2[1]}`;
+
+    // Price total — init weight display after product loaded
+    updateWeightDisplay();
+    updateSliderFill();
+
+    // Cart count
+    updateCartCount();
+}
+
+// --- Map ---
+function initMap() {
+    const mapEl = document.getElementById('productMap');
+    if (!mapEl || !product) return;
+
+    const coords = locationCoords[product.location] || [18.5204, 73.8567];
+    const lat = coords[0];
+    const lng = coords[1];
+
+    // Initialize Leaflet map
+    const map = L.map('productMap', {
+        scrollWheelZoom: false,
+        zoomControl: true
+    }).setView([lat, lng], 13);
+
+    // OpenStreetMap tiles
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+        maxZoom: 19
+    }).addTo(map);
+
+    // Custom green marker
+    const icon = L.divIcon({
+        html: '<div style="width:38px;height:38px;background:#2e7d32;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid white;box-shadow:0 3px 10px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;"><span style="transform:rotate(45deg);font-size:1.1rem;">🌾</span></div>',
+        className: '',
+        iconSize: [38, 38],
+        iconAnchor: [19, 38],
+        popupAnchor: [0, -40]
+    });
+
+    // Add marker with popup
+    L.marker([lat, lng], { icon })
+        .addTo(map)
+        .bindPopup(
+            '<div style="font-family:DM Sans,sans-serif;padding:4px 2px;min-width:160px;">' +
+            '<b style="color:#2e7d32;font-size:0.95rem;">' + product.farmerName + '</b><br>' +
+            '<span style="font-size:0.82rem;color:#555;">📍 ' + product.location + '</span><br>' +
+            '<span style="font-size:0.8rem;color:#888;">⭐ ' + product.rating + '/5 Rating</span><br>' +
+            '<a href="https://www.google.com/maps?q=' + lat + ',' + lng + '" target="_blank" ' +
+            'style="font-size:0.78rem;color:#1565c0;font-weight:600;display:inline-block;margin-top:4px;">🗺️ Open in Google Maps</a>' +
+            '</div>'
+        )
+        .openPopup();
+
+    // Fix map rendering after page load
+    setTimeout(function() { map.invalidateSize(); }, 300);
+}
+
+// --- Qty Controls (legacy stub — weight selector handles quantity now) ---
+function changeQty(delta) {
+    qty = Math.max(1, qty + delta);
+}
+
+function updateQtyTotal() {
+    // handled by updateWeightDisplay
+}
+
+// --- Cart ---
+function addToCartPD() {
+    try {
+        const cart = JSON.parse(localStorage.getItem('agri_cart') || '[]');
+        const kg = weightGrams / 1000;
+        const weightLabel = weightGrams >= 1000
+            ? (kg % 1 === 0 ? kg + ' kg' : parseFloat(kg.toFixed(3)) + ' kg')
+            : weightGrams + ' g';
+        const totalPrice = parseFloat((kg * product.price).toFixed(2));
+
+        const existing = cart.find(i => i.id === product.id);
+        if (existing) {
+            existing.quantity += Math.max(1, Math.round(kg));
+            existing.weightGrams = (existing.weightGrams || 1000) + weightGrams;
+            existing.weightLabel = weightLabel;
+        } else {
+            cart.push({
+                id: product.id,
+                name: product.name,
+                price: product.price,
+                unit: product.unit,
+                img: product.img,
+                farmerName: product.farmerName,
+                category: product.category,
+                quantity: Math.max(1, Math.round(kg)),
+                weightGrams: weightGrams,
+                weightLabel: weightLabel,
+                totalPrice: totalPrice
+            });
+        }
+        localStorage.setItem('agri_cart', JSON.stringify(cart));
+        updateCartCount();
+        const btn = document.getElementById('addCartBtn');
+        btn.innerHTML = `<i class="ri-checkbox-circle-fill"></i> Added to Cart!`;
+        btn.style.background = 'var(--primary-dark)';
+        showToast(`✅ ${product.name} (${weightLabel}) added to cart!`);
+        setTimeout(() => {
+            btn.innerHTML = `<i class="ri-shopping-cart-2-line"></i> Add to Cart`;
+            btn.style.background = 'var(--primary)';
+        }, 2000);
+    } catch(e) {
+        showToast('❌ Error adding to cart. Try again!');
+        console.error('Cart error:', e);
+    }
+}
+
+function buyNow() {
+    try {
+        const cart = JSON.parse(localStorage.getItem('agri_cart') || '[]');
+        const kg = weightGrams / 1000;
+        const weightLabel = weightGrams >= 1000
+            ? (kg % 1 === 0 ? kg + ' kg' : parseFloat(kg.toFixed(3)) + ' kg')
+            : weightGrams + ' g';
+        const existing = cart.find(i => i.id === product.id);
+        if (existing) {
+            existing.quantity += Math.max(1, Math.round(kg));
+            existing.weightGrams = (existing.weightGrams || 1000) + weightGrams;
+            existing.weightLabel = weightLabel;
+        } else {
+            cart.push({
+                id: product.id,
+                name: product.name,
+                price: product.price,
+                unit: product.unit,
+                img: product.img,
+                farmerName: product.farmerName,
+                category: product.category,
+                quantity: Math.max(1, Math.round(kg)),
+                weightGrams: weightGrams,
+                weightLabel: weightLabel
+            });
+        }
+        localStorage.setItem('agri_cart', JSON.stringify(cart));
+        showToast(`🛒 Redirecting to checkout...`);
+        setTimeout(() => window.location.href = 'index.html', 800);
+    } catch(e) {
+        console.error('Buy now error:', e);
+        window.location.href = 'index.html';
+    }
+}
+
+// --- Wishlist ---
+function toggleWishlist() {
+    wishlisted = !wishlisted;
+    const btn = document.getElementById('wishlistBtn');
+    btn.innerHTML = wishlisted ? '<i class="ri-heart-fill" style="color:var(--danger)"></i>' : '<i class="ri-heart-line"></i>';
+    
+    // Sync with global wishlist
+    let globalWishlist = JSON.parse(localStorage.getItem('agri_wishlist') || '[]');
+    const index = globalWishlist.indexOf(product.id);
+    if (wishlisted && index === -1) {
+        globalWishlist.push(product.id);
+    } else if (!wishlisted && index > -1) {
+        globalWishlist.splice(index, 1);
+    }
+    localStorage.setItem('agri_wishlist', JSON.stringify(globalWishlist));
+
+    showToast(wishlisted ? '❤️ Added to wishlist!' : '💔 Removed from wishlist');
+}
+
+// --- Image Switch ---
+function switchImage(el, src) {
+    document.getElementById('mainProductImg').src = src;
+    document.querySelectorAll('.thumb').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+}
+
+// --- Reviews ---
+const reviews = [
+    { name:'Priya S.', rating:5, date:'10 Mar 2026', text:'Absolutely fresh and delicious! Delivered within 2 hours. Will definitely order again.' },
+    { name:'Rahul M.', rating:4, date:'8 Mar 2026', text:'Good quality. Packaging was neat. Slight delay in delivery but overall satisfied.' },
+    { name:'Anita K.', rating:5, date:'5 Mar 2026', text:'Best quality I have found online. Tastes just like market-fresh produce. Love it!' },
+];
+document.getElementById('reviewsList').innerHTML = reviews.map(r => {
+    const stars = Array(5).fill(0).map((_, i) =>
+        `<i class="ri-star-${i < r.rating ? 'fill' : 'line'}" style="color:${i < r.rating ? 'var(--accent-dark)' : '#ddd'};font-size:0.8rem;"></i>`
+    ).join('');
+    return `<div class="review-item">
+        <div class="review-top">
+            <div class="review-avatar">${r.name.charAt(0)}</div>
+            <div><div class="review-name">${r.name}</div><div class="review-date">${r.date}</div></div>
+            <div class="review-stars">${stars}</div>
+        </div>
+        <div class="review-text">${r.text}</div>
+    </div>`;
+}).join('');
+
+// --- Similar Products ---
+const similar = products.filter(p => p.id !== product.id).slice(0, 4);
+document.getElementById('similarGrid').innerHTML = similar.map(p =>
+    `<div class="similar-card" onclick="window.location.href='product.html?id=${p.id}'">
+        <img src="${p.img}" class="similar-img" alt="${p.name}">
+        <div class="similar-info">
+            <div class="similar-name">${p.name}</div>
+            <div class="similar-price">₹${p.price} <span style="font-size:0.75rem;color:var(--text3);font-weight:400;">/ ${p.unit}</span></div>
+        </div>
+    </div>`
+).join('');
+
+// --- Cart Sidebar ---
+function openCart() {
+    document.getElementById('cartSidebar').classList.add('open');
+    document.getElementById('cartOverlay').classList.add('show');
+    renderCart();
+}
+
+function closeCart() {
+    document.getElementById('cartSidebar').classList.remove('open');
+    document.getElementById('cartOverlay').classList.remove('show');
+}
+
+function renderCart() {
+    const cart = JSON.parse(localStorage.getItem('agri_cart') || '[]');
+    const list = document.getElementById('cartItemsList');
+    const footer = document.getElementById('cartFooter');
+
+    if (!cart.length) {
+        list.innerHTML = `<div class="cart-empty">
+            <i class="ri-shopping-cart-2-line"></i>
+            <p style="font-weight:600;margin-bottom:6px;">Your cart is empty</p>
+            <p style="font-size:0.82rem;">Add some fresh produce!</p>
+        </div>`;
+        footer.style.display = 'none';
+        return;
+    }
+
+    list.innerHTML = cart.map(item => `
+        <div class="cart-item">
+            <img src="${item.img}" class="cart-item-img" alt="${item.name}" onerror="this.src='https://images.unsplash.com/photo-1542838132-92c53300491e?w=100&q=60'">
+            <div class="cart-item-info">
+                <div class="cart-item-name">${item.name}</div>
+                <div class="cart-item-price">₹${item.price} / ${item.unit}</div>
+                <div class="cart-item-qty">
+                    <button class="cart-qty-btn" onclick="updateCartQty(${item.id}, -1)"><i class="ri-subtract-line"></i></button>
+                    <span class="cart-qty-num">${item.quantity}</span>
+                    <button class="cart-qty-btn" onclick="updateCartQty(${item.id}, 1)"><i class="ri-add-line"></i></button>
+                    <span style="font-size:0.78rem;color:var(--text3);margin-left:4px;">= ₹${item.price * item.quantity}</span>
+                </div>
+            </div>
+            <button class="cart-item-remove" onclick="removeCartItem(${item.id})"><i class="ri-delete-bin-line"></i></button>
+        </div>`).join('');
+
+    const subtotal = cart.reduce((s, i) => s + i.price * i.quantity, 0);
+    document.getElementById('cartSubtotal').textContent = '₹' + subtotal.toLocaleString('en-IN');
+    document.getElementById('cartTotal').textContent = '₹' + (subtotal + 30).toLocaleString('en-IN');
+    footer.style.display = 'block';
+}
+
+function updateCartQty(id, delta) {
+    let cart = JSON.parse(localStorage.getItem('agri_cart') || '[]');
+    const item = cart.find(i => i.id === id);
+    if (item) {
+        item.quantity += delta;
+        if (item.quantity <= 0) cart = cart.filter(i => i.id !== id);
+    }
+    localStorage.setItem('agri_cart', JSON.stringify(cart));
+    updateCartCount();
+    renderCart();
+}
+
+function removeCartItem(id) {
+    let cart = JSON.parse(localStorage.getItem('agri_cart') || '[]');
+    cart = cart.filter(i => i.id !== id);
+    localStorage.setItem('agri_cart', JSON.stringify(cart));
+    updateCartCount();
+    renderCart();
+    showToast('Item removed from cart');
+}
+
+function updateCartCount() {
+    const cart = JSON.parse(localStorage.getItem('agri_cart') || '[]');
+    const total = cart.reduce((s, i) => s + i.quantity, 0);
+    document.getElementById('cartCountPD').textContent = total;
+    const badge = document.getElementById('cartBadge');
+    if (total > 0) { badge.style.display = 'flex'; badge.textContent = total; }
+    else badge.style.display = 'none';
+}
+
+// --- Shop Modal ---
+function openShopModal() {
+    const modal = document.getElementById('shopModal');
+    modal.style.display = 'flex';
+    document.getElementById('modalShopName').textContent = product.farmerName;
+    document.getElementById('modalShopLocation').textContent = '📍 ' + product.location;
+    document.getElementById('modalRating').textContent = product.rating + '/5';
+    document.getElementById('modalLocation').textContent = product.location;
+    document.getElementById('modalDistance').textContent = product.distanceToUser + ' km away';
+    document.getElementById('modalDelivery').textContent = product.deliveryOption;
+    document.getElementById('modalHarvest').textContent = product.harvestDate;
+    const fullS = Math.floor(product.rating);
+    document.getElementById('modalStars').innerHTML = Array(5).fill(0).map((_,i) =>
+        `<i class="ri-star-${i < fullS ? 'fill' : 'line'}"></i>`).join('');
+    if (product.isVerified) document.getElementById('modalVerified').style.display = 'inline-flex';
+    document.getElementById('modalAbout').textContent =
+        `${product.farmerName} is a ${product.isVerified ? 'verified' : 'registered'} farm based in ${product.location}. ${product.isOrganic ? 'They specialize in certified organic produce.' : 'They grow fresh seasonal produce.'} Products are harvested fresh and delivered directly to customers.`;
+    const coords = locationCoords[product.location] || [18.5204, 73.8567];
+    document.getElementById('modalGoogleMaps').href = `https://www.google.com/maps?q=${coords[0]},${coords[1]}`;
+}
+
+function closeShopModal() {
+    document.getElementById('shopModal').style.display = 'none';
+}
+
+// --- Toast ---
+function showToast(msg) {
+    const toast = document.getElementById('toast');
+    document.getElementById('toastMsg').textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 3000);
+}
+
+// --- KG/Gram Quantity Selector ---
+let weightUnit = 'kg';
+let weightGrams = 1000; // always stored in grams internally
+
+function updateSliderFill() {
+    const slider = document.getElementById('weightSlider');
+    const min = parseInt(slider.min), max = parseInt(slider.max), val = parseInt(slider.value);
+    const pct = ((val - min) / (max - min)) * 100;
+    slider.style.background = `linear-gradient(to right, var(--primary) ${pct}%, var(--border) ${pct}%)`;
+}
+
+function setWeightUnit(unit) {
+    weightUnit = unit;
+    document.getElementById('btnKg').classList.toggle('active', unit === 'kg');
+    document.getElementById('btnG').classList.toggle('active', unit === 'g');
+    document.getElementById('weightUnitTag').textContent = unit;
+
+    const input = document.getElementById('weightInput');
+    if (unit === 'kg') {
+        input.min = 0.1; input.step = 0.1;
+        input.value = parseFloat((weightGrams / 1000).toFixed(3)).toString();
+    } else {
+        input.min = 100; input.step = 100;
+        input.value = weightGrams;
+    }
+    updateWeightDisplay();
+}
+
+function onWeightInput() {
+    const val = parseFloat(document.getElementById('weightInput').value) || 0;
+    weightGrams = weightUnit === 'kg' ? Math.round(val * 1000) : Math.round(val);
+    weightGrams = Math.max(100, Math.min(10000, weightGrams));
+    document.getElementById('weightSlider').value = weightGrams;
+    updateSliderFill();
+    updateWeightDisplay();
+}
+
+function onSliderChange() {
+    weightGrams = parseInt(document.getElementById('weightSlider').value);
+    const input = document.getElementById('weightInput');
+    if (weightUnit === 'kg') {
+        input.value = parseFloat((weightGrams / 1000).toFixed(3)).toString();
+    } else {
+        input.value = weightGrams;
+    }
+    updateSliderFill();
+    updateWeightDisplay();
+}
+
+function stepWeight(dir) {
+    const step = weightUnit === 'kg' ? 500 : 100;
+    weightGrams = Math.max(100, Math.min(10000, weightGrams + dir * step));
+    const input = document.getElementById('weightInput');
+    if (weightUnit === 'kg') {
+        input.value = parseFloat((weightGrams / 1000).toFixed(3)).toString();
+    } else {
+        input.value = weightGrams;
+    }
+    document.getElementById('weightSlider').value = weightGrams;
+    updateSliderFill();
+    updateWeightDisplay();
+}
+
+function updateWeightDisplay() {
+    const kg = weightGrams / 1000;
+    const pricePerKg = product.price;
+    const total = (kg * pricePerKg).toFixed(2);
+    const weightLabel = weightGrams >= 1000
+        ? (kg % 1 === 0 ? kg + ' kg' : parseFloat(kg.toFixed(3)) + ' kg')
+        : weightGrams + ' g';
+
+    document.getElementById('summaryWeight').textContent = weightLabel;
+    document.getElementById('summaryRate').textContent = '₹' + pricePerKg + ' / ' + product.unit;
+    document.getElementById('summaryTotal').textContent = '₹' + parseFloat(total).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+    qty = Math.max(1, Math.round(kg));
+    updateSliderFill();
+}
+
+// --- Init ---
+document.addEventListener('DOMContentLoaded', function() {
+    populatePage();
+    initMap();
+});
+</script>
+</body>
+</html>
